@@ -1036,6 +1036,7 @@ async function placeOf($: Engine): Promise<InboxSessionPlace | null> {
     TERM_PROGRAM: text(await $.env.get('TERM_PROGRAM')),
     REX_SESSION: text(await $.env.get('REX_SESSION')),
     REX_BLOCK: text(await $.env.get('REX_BLOCK')),
+    HC_TERMINAL_ID: text(await $.env.get('HC_TERMINAL_ID')),
     HERDR_ENV: text(await $.env.get('HERDR_ENV')),
     HERDR_PANE_ID: text(await $.env.get('HERDR_PANE_ID')),
     HERDR_SOCKET_PATH: text(await $.env.get('HERDR_SOCKET_PATH')),

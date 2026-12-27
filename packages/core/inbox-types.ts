@@ -5265,7 +5265,7 @@ export interface InboxComposeSession {
  * since. Additive: absent from an older Inbox, and for an agent whose place Rex does not confirm.
  */
 export interface InboxAgentPlace {
-  kind: "rex";
+  kind: "rex" | "herdr";
   line: string;
   show?: true;
 }
@@ -5277,9 +5277,9 @@ const INBOX_AGENT_PLACE_LINE_MAX = 200;
 export function inboxAgentPlaceChecked(value: unknown, options: { show: boolean }): InboxAgentPlace | undefined {
   if (!value || typeof value !== "object") return undefined;
   const place = value as Record<string, unknown>;
-  if (place.kind !== "rex" || typeof place.line !== "string") return undefined;
+  if ((place.kind !== "rex" && place.kind !== "herdr") || typeof place.line !== "string") return undefined;
   const line = place.line.replace(/[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}]/gu, " ").trim().slice(0, INBOX_AGENT_PLACE_LINE_MAX);
-  return line ? { kind: "rex", line, ...(options.show && place.show === true ? { show: true as const } : {}) } : undefined;
+  return line ? { kind: place.kind, line, ...(options.show && place.show === true ? { show: true as const } : {}) } : undefined;
 }
 
 /**

@@ -17,10 +17,27 @@
 import { createConnection } from "node:net";
 import { join } from "node:path";
 import type { InboxHerdrPlace, InboxSessionPlace } from "@plannotator/shared/inbox/connection";
+import { childPath } from "@plannotator/shared/child-env";
 import { inboxRexSocketOk } from "./inbox-rex";
 
 export const INBOX_HERDR_TIMEOUT_MS = 3_000;
 const MAX_ANSWER_BYTES = 1024 * 1024;
+const CORE_FRESH_MS = 2_000;
+const CORE_PANE_RE = /^[A-Za-z0-9][A-Za-z0-9:_.-]{0,79}$/;
+
+/** What running a CLI helper (`hc` or `herdr-app`) returned. */
+export interface InboxHerdrRunResult {
+  exitCode: number;
+  stdout: string;
+  stderr: string;
+}
+export type InboxHerdrRunner = (argv: string[], timeoutMs: number) => Promise<InboxHerdrRunResult | null>;
+
+/** Cached display state for a herdr-core (`hc`) terminal. */
+export interface InboxHerdrCorePlace {
+  line: string;
+  status: "idle" | "working" | "blocked" | null;
+}
 
 /** A pane as its app sees it now (Herdr's, or Rex's: inbox-rex.ts `paneNow`). */
 export interface InboxPaneNow {
@@ -81,14 +98,70 @@ export interface InboxHerdr {
   opensTab(place: InboxSessionPlace | null): Promise<boolean>;
   /** Open it, in `folder`. "none": there is no such place, and nothing was asked for; "failed": Herdr did not open it. */
   openTab(place: InboxSessionPlace | null, folder: string): Promise<"opened" | "none" | "failed">;
+  /** Bring the herdr-core terminal forward in Herdr.app (no-op failure for legacy sockets). */
+  showPane(place: InboxHerdrPlace): Promise<{ shown: boolean; refused?: boolean }>;
+  /** Cached place lines and status for live herdr-core terminals, refreshing stale entries in the background. */
+  places(hints: ReadonlyMap<string, InboxHerdrPlace>): Map<string, InboxHerdrCorePlace>;
 }
 
 const INBOX_HERDR_LOOK_MS = 1_000;
 const INBOX_HERDR_OPEN_MS = 10_000;
 
-export function createInboxHerdr(options: { defaultSocket: string | null; uid?: number | null; timeoutMs?: number }): InboxHerdr {
+const defaultRunner: InboxHerdrRunner = async (argv, timeoutMs) => {
+  try {
+    const proc = Bun.spawn(argv, {
+      env: { ...process.env, PATH: childPath() },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const timer = setTimeout(() => {
+      try {
+        proc.kill();
+      } catch {
+        // Already gone.
+      }
+    }, timeoutMs);
+    try {
+      const [stdout, stderr, exitCode] = await Promise.all([
+        new Response(proc.stdout).text(),
+        new Response(proc.stderr).text(),
+        proc.exited,
+      ]);
+      return { exitCode, stdout, stderr };
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch {
+    return null;
+  }
+};
+
+const coreStatusOf = (raw: unknown): "idle" | "working" | "blocked" | null => {
+  const state = typeof raw === "string" ? raw : (raw as { state?: unknown } | null)?.state;
+  return state === "idle" || state === "done" ? "idle" : state === "working" || state === "blocked" ? state : null;
+};
+
+const coreLineOf = (pane: string, info: Record<string, unknown>): string => {
+  const name = typeof info.name === "string" ? info.name.trim() : "";
+  const label = name && name.length <= 48 ? `${name} (${pane})` : pane;
+  return `Herdr · ${label}`;
+};
+
+export function createInboxHerdr(options: {
+  defaultSocket: string | null;
+  uid?: number | null;
+  timeoutMs?: number;
+  run?: InboxHerdrRunner;
+  platform?: NodeJS.Platform;
+  onChange?: () => void;
+}): InboxHerdr {
   const timeoutMs = options.timeoutMs ?? INBOX_HERDR_TIMEOUT_MS;
   const uid = options.uid === undefined ? (process.getuid?.() ?? null) : options.uid;
+  const run = options.run ?? defaultRunner;
+  const platform = options.platform ?? process.platform;
+  const cache = new Map<string, { at: number; value: InboxHerdrCorePlace | null }>();
+  const inflight = new Set<string>();
+
   const call = async (place: InboxHerdrPlace, method: string) => {
     const path = place.socket ?? options.defaultSocket;
     // The path came from a session's poll: only a socket of this user's own is ever written to.
@@ -111,8 +184,53 @@ export function createInboxHerdr(options: { defaultSocket: string | null; uid?: 
     return typeof space === "string" ? (cwd: string) => ask(hc.socket, "terminal.run", { cwd, keep: true, labels: { "herdr.space": space } }, INBOX_HERDR_OPEN_MS, true) : null;
   };
   const gone = (error: string | undefined) => !!error && /not_found/.test(error);
+
+  const readCore = async (pane: string): Promise<{ raw: Record<string, unknown> } | "gone" | null> => {
+    if (!CORE_PANE_RE.test(pane)) return null;
+    const res = await run(["hc", "get", pane, "--json"], timeoutMs);
+    if (!res) return null;
+    if (res.exitCode !== 0) {
+      return /not[ _]found|no such|unknown terminal/i.test(`${res.stderr} ${res.stdout}`) ? "gone" : null;
+    }
+    try {
+      const parsed = JSON.parse(res.stdout) as Record<string, unknown>;
+      return parsed.state && parsed.state !== "live" ? "gone" : { raw: parsed };
+    } catch {
+      return null;
+    }
+  };
+
+  const refreshCore = (pane: string) => {
+    if (inflight.has(pane) || !CORE_PANE_RE.test(pane)) return;
+    inflight.add(pane);
+    void readCore(pane)
+      .then((got) => {
+        const next: InboxHerdrCorePlace | null =
+          got && got !== "gone"
+            ? { line: coreLineOf(pane, got.raw), status: coreStatusOf(got.raw.status) }
+            : null;
+        const prev = cache.get(pane)?.value ?? null;
+        cache.set(pane, { at: Date.now(), value: next });
+        if (prev?.line !== next?.line || prev?.status !== next?.status) options.onChange?.();
+      })
+      .finally(() => inflight.delete(pane));
+  };
+
   return {
     async paneNow(place) {
+      if (place.core) {
+        const got = await readCore(place.pane);
+        if (got === null || got === "gone") return got;
+        const raw = got.raw;
+        const root = pidOf(raw.pid);
+        const fg = pidOf((raw.foreground as { pid?: unknown } | undefined)?.pid);
+        return {
+          inFront: false,
+          status: coreStatusOf(raw.status),
+          pids: [...new Set([...(root === null ? [] : [root]), ...(fg === null ? [] : [fg])])],
+          root,
+        };
+      }
       const got = await call(place, "pane.get");
       if (gone(got?.error)) return "gone";
       const pane = got?.result?.pane as { focused?: unknown; agent_status?: unknown } | undefined;
@@ -131,6 +249,13 @@ export function createInboxHerdr(options: { defaultSocket: string | null; uid?: 
       };
     },
     async closePane(place) {
+      if (place.core) {
+        if (!CORE_PANE_RE.test(place.pane)) return "refused";
+        const res = await run(["hc", "kill", place.pane], timeoutMs);
+        if (!res) return "no_answer";
+        if (res.exitCode === 0) return "closed";
+        return /not[ _]found|no such|finished|exited/i.test(`${res.stderr} ${res.stdout}`) ? "gone" : "refused";
+      }
       const got = await call(place, "pane.close");
       return got === null ? "no_answer" : got.result ? "closed" : gone(got.error) ? "gone" : "refused";
     },
@@ -138,6 +263,29 @@ export function createInboxHerdr(options: { defaultSocket: string | null; uid?: 
     async openTab(place, folder) {
       const open = await tabBeside(place);
       return open === null ? "none" : (await open(folder))?.result ? "opened" : "failed";
+    },
+    async showPane(place) {
+      if (!place.core || !CORE_PANE_RE.test(place.pane)) return { shown: false };
+      const shown = await run(["herdr-app", "do", "terminal.show", "--terminal", place.pane], timeoutMs);
+      if (shown?.exitCode === 0) return { shown: true };
+      if (platform === "darwin") {
+        const opened = await run(["open", "-a", "Herdr"], timeoutMs);
+        if (opened?.exitCode === 0) {
+          return { shown: true };
+        }
+      }
+      return { shown: false };
+    },
+    places(hints) {
+      const out = new Map<string, InboxHerdrCorePlace>();
+      const now = Date.now();
+      for (const [session, place] of hints) {
+        if (!place.core || !CORE_PANE_RE.test(place.pane)) continue;
+        const entry = cache.get(place.pane);
+        if (!entry || now - entry.at > CORE_FRESH_MS) refreshCore(place.pane);
+        if (entry?.value) out.set(session, entry.value);
+      }
+      return out;
     },
   };
 }

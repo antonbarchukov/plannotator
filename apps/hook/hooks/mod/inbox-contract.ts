@@ -2335,13 +2335,15 @@ export interface InboxRexPane {
   session?: string
 }
 
-/** A Herdr pane: its id on the Herdr server that listens at `socket` (absent: Herdr's own default). */
+/** A Herdr pane: its id on the Herdr server that listens at `socket` (absent: Herdr's own default), or a herdr-core (`hc`) terminal when `core` is true. */
 export interface InboxHerdrPlace {
   kind: 'herdr'
-  /** Herdr's HERDR_PANE_ID (`w1:p1`). */
+  /** Herdr's HERDR_PANE_ID (`w1:p1`) or herdr-core's HC_TERMINAL_ID (`t4vw`). */
   pane: string
   /** Herdr's HERDR_SOCKET_PATH. */
   socket?: string
+  /** True when `pane` is a herdr-core (`hc`) terminal address. */
+  core?: true
 }
 
 /** Where a session lives, as its connection says (INBOX_PLACE_POLL_FIELD). */
@@ -2370,7 +2372,7 @@ export function parseInboxPlace(value: unknown): InboxSessionPlace | null {
   const place = value as Record<string, unknown>
   if (place.kind === 'herdr') {
     if (typeof place.pane !== 'string' || !HERDR_PANE.test(place.pane)) return null
-    return { kind: 'herdr', pane: place.pane, ...(typeof place.socket === 'string' && HERDR_SOCKET.test(place.socket) ? { socket: place.socket } : {}) }
+    return { kind: 'herdr', pane: place.pane, ...(typeof place.socket === 'string' && HERDR_SOCKET.test(place.socket) ? { socket: place.socket } : {}), ...(place.core === true ? { core: true as const } : {}) }
   }
   if (place.kind === 'conductor') return { kind: 'conductor' }
   if (place.kind === 'terminal') {
@@ -2400,6 +2402,7 @@ export function inboxPlaceFromEnv(env: {
   TERM_PROGRAM?: string | undefined
   REX_SESSION?: string | undefined
   REX_BLOCK?: string | undefined
+  HC_TERMINAL_ID?: string | undefined
   HERDR_ENV?: string | undefined
   HERDR_PANE_ID?: string | undefined
   HERDR_SOCKET_PATH?: string | undefined
@@ -2411,6 +2414,7 @@ export function inboxPlaceFromEnv(env: {
 }): InboxSessionPlace | null {
   if (env.NODE_ENV === 'test' || env.PLANNOTATOR_TEST_SANDBOX) return null
   const app = env.TERM_PROGRAM
+  if (app !== 'tmux' && env.HC_TERMINAL_ID) return parseInboxPlace({ kind: 'herdr', pane: env.HC_TERMINAL_ID, core: true })
   if (app !== 'tmux' && env.HERDR_ENV === '1' && env.HERDR_PANE_ID) return parseInboxPlace({ kind: 'herdr', pane: env.HERDR_PANE_ID, socket: env.HERDR_SOCKET_PATH })
   if (app === 'rex') return parseInboxPlace({ kind: 'rex', session: env.REX_SESSION, block: env.REX_BLOCK })
   if (env.CONDUCTOR_WORKSPACE_ID) return { kind: 'conductor' }

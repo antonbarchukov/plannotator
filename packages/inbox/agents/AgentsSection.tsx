@@ -285,12 +285,15 @@ const AgentRow = memo(
             Reset name
           </Menu.Item>
         )}
-        {onShowInRex && (
-          <Menu.Item className="ib-pmi" label="Show in Rex" onClick={() => act('rex')} data-agent-action="rex">
-            <Icon name="terminal" size={15} />
-            Show in Rex
-          </Menu.Item>
-        )}
+        {onShowInRex && (() => {
+          const showLabel = entry.agent.place?.kind === 'herdr' ? 'Show in Herdr' : 'Show in Rex';
+          return (
+            <Menu.Item className="ib-pmi" label={showLabel} onClick={() => act('rex')} data-agent-action="rex">
+              <Icon name="terminal" size={15} />
+              {showLabel}
+            </Menu.Item>
+          );
+        })()}
         <AgentInboxesItem agent={entry.agent} machine={entry.machine} onOpen={() => setInboxesOpen(true)} />
         {(onNewMessage || onRename || onShowInRex) && cloudMove && <Menu.Separator className="ib-pm-sep" />}
         {cloudMove && (
@@ -504,7 +507,7 @@ export function AgentsSection(props: AgentsSectionProps) {
     () => (entry: AgentEntry) => {
       const machine = entry.machine === null || entry.machine === props.machines.self ? null : entry.machine;
       if (rexNow.current) rexNow.current(entry.agent, machine);
-      else showInRex(entry.agent.session, announceNow.current, machine);
+      else showInRex(entry.agent.session, announceNow.current, machine, false, entry.agent.place?.kind ?? 'rex');
     },
     [props.machines.self],
   );

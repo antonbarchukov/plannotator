@@ -5777,8 +5777,9 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
       const fromMachine = door?.platform === MACHINE_PLATFORM;
       const faces = fromMachine ? agentFacesFile.wire() : null;
       const listed = faces ? rows.agents.map((group) => ({ ...group, faces: faces.faces, faces_rev: faces.rev, face_tiles: true as const })) : rows.agents;
-      // Where this computer's agents live and what their panes say, as Rex says now, in every window; Show in Rex by where the window is.
-      const agents = withRexPlaces(listed, phone ? null : thisComputersWindow(req, via) ? "here" : "away");
+      // Where this computer's agents live and what their panes say, as Rex or herdr-core says now, in every window.
+      const reach = phone ? null : thisComputersWindow(req, via) ? "here" : "away";
+      const agents = withHerdrPlaces(withRexPlaces(listed, reach), reach);
       // And the "Show archived" switch, which every linked machine keeps the same (inbox-show-archived.ts), the artifacts pinned here (mark `artifact-pins`): that
       // machine's windows show them on this Inbox's threads, and the saved reaction emoji (inbox-reactions-shared.ts), the capability switches with their flips
       // (inbox-capability-set.ts), and the computers this one is linked to (link-through).
@@ -7998,6 +7999,39 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
   const rexSocket = process.env.NODE_ENV === "test" ? null : process.env.PLANNOTATOR_TEST_SANDBOX ? (process.env.PLANNOTATOR_TEST_REX_SOCKET || null) : inboxRexSockets(process.platform, homedir(), process.env, process.getuid?.() ?? null);
   const rexHeadless = process.env.PLANNOTATOR_TEST_SANDBOX ? process.env.PLANNOTATOR_TEST_REX_HEADLESS === "1" : inboxRexHeadless(process.platform);
   const rex = options.rex ?? createInboxRex({ socketPath: rexSocket, headless: rexHeadless, version, sessionsFile: join(store.dir, "rex-sessions.json"), ...(process.platform === "win32" && process.env.NODE_ENV !== "test" && (!process.env.PLANNOTATOR_TEST_SANDBOX || process.env.PLANNOTATOR_TEST_REX_PROGRAM === "1") ? { program: () => inboxRexProgram((name) => Bun.which(name, { PATH: childPath() })) } : {}) });
+  const herdr = createInboxHerdr({ defaultSocket: process.env.PLANNOTATOR_TEST_SANDBOX || process.env.NODE_ENV === "test" ? null : inboxHerdrSocket(homedir()) });
+  const herdrCoreHints = (sessions: Iterable<string>) => {
+    const hints = new Map<string, Extract<ReturnType<typeof live.saidPlaceOf>, { kind: "herdr" }>>();
+    for (const session of sessions) {
+      const place = live.saidPlaceOf(session);
+      if (place?.kind === "herdr" && place.core === true) hints.set(session, place);
+    }
+    return hints;
+  };
+  const withHerdrPlaces = (groups: InboxAgentsGroup[], reach: InboxRexReach | null): InboxAgentsGroup[] => {
+    if (process.env.NODE_ENV === "test" || process.env.PLANNOTATOR_TEST_SANDBOX) return groups;
+    const at = groups.findIndex((group) => !group.machine || group.machine === machines.selfId);
+    const own = at >= 0 ? groups[at]! : null;
+    if (!own) return groups;
+    const hints = herdrCoreHints([...own.agents, ...(own.past_cap ?? [])].filter((agent) => agent.live).map((agent) => agent.session));
+    if (hints.size === 0) return groups;
+    const shown = herdr.places(hints);
+    const show = reach === "here";
+    const placedIn = (agent: InboxAgent): InboxAgent => {
+      if (agent.place) return agent;
+      const hint = hints.get(agent.session);
+      if (!hint) return agent;
+      const info = shown.get(agent.session);
+      const line = info?.line ?? `Herdr · ${hint.pane}`;
+      const status = info?.status === "working" ? "working" : info?.status === "blocked" ? "blocked" : info?.status === "idle" ? "idle" : undefined;
+      return status
+        ? withRexStatus({ ...agent, place: { kind: "herdr" as const, line, ...(show ? { show: true as const } : {}) } }, { state: status })
+        : { ...agent, place: { kind: "herdr" as const, line, ...(show ? { show: true as const } : {}) } };
+    };
+    const out = [...groups];
+    out[at] = { ...own, agents: own.agents.map(placedIn), ...(own.past_cap ? { past_cap: own.past_cap.map(placedIn) } : {}) };
+    return out;
+  };
   rexVersion = rex.version;
   rexWatch = () => rex.watch(rexHints([...live.placedSessions(), ...(launch.rexPanes()?.keys() ?? [])]));
   /**
@@ -9063,7 +9097,6 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
     }
     return null;
   };
-  const herdr = createInboxHerdr({ defaultSocket: process.env.PLANNOTATOR_TEST_SANDBOX || process.env.NODE_ENV === "test" ? null : inboxHerdrSocket(homedir()) });
   // End a finished agent here (inbox-agent-close.ts): a coordinator's `close`, this computer's or a linked one's.
   const agentClose = createInboxAgentClose({
     agents: () => coordinatorAgents(),
@@ -10968,6 +11001,17 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
         const place = session ? rexHints([session]).get(session) : undefined;
         if (!place) return json({ error: "That session isn't in Rex.", code: "not_in_rex" }, 404);
         return json(await rex.show(place, thisComputersWindow(req, via) ? "here" : body.there === true ? "anywhere" : "away"));
+      }
+      if (path === "/api/inbox/herdr/show") {
+        if (req.method !== "POST") return json({ error: "Use POST." }, 405);
+        if (isCrossSiteRequest(req)) return json(INBOX_CROSS_SITE_BODY, 403);
+        const body = await readBody(req);
+        if (checkServerSession(body, serverSession) === "mismatch") return json(serverSessionMismatchBody(INBOX_SERVER_SESSION_MISMATCH_ERROR), 409);
+        if (!thisComputersWindow(req, via)) return json(INBOX_OPEN_WINDOW_ONLY_BODY, 403);
+        const session = typeof body.session === "string" ? body.session : "";
+        const place = session ? herdrCoreHints([session]).get(session) : undefined;
+        if (!place) return json({ error: "That session isn't in Herdr.", code: "not_in_herdr" }, 404);
+        return json(await herdr.showPane(place));
       }
       // Linked machines (inbox-machines.ts): the forward /api/inbox/m/<machine>/<route>, the machines and the outbox.
       if (path.startsWith("/api/inbox/m/") || path.startsWith("/api/inbox/machines") || path.startsWith("/api/inbox/outbox")) {

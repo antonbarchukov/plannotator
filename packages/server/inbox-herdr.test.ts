@@ -94,3 +94,56 @@ describe("a tab beside the agent", () => {
     expect(await at.client.openTab({ kind: "herdr", pane: "w3:p1", socket: at.path }, "/work")).toBe("failed");
   });
 });
+
+describe("a herdr-core (hc) terminal", () => {
+  test("reads status and pids, focuses via herdr-app, and kills via hc", async () => {
+    const calls: string[][] = [];
+    const client = createInboxHerdr({
+      defaultSocket: null,
+      platform: "darwin",
+      run: async (argv) => {
+        calls.push(argv);
+        if (argv[0] === "hc" && argv[1] === "get") {
+          return {
+            exitCode: 0,
+            stderr: "",
+            stdout: JSON.stringify({ state: "live", name: "dotfiles-fix", pid: 4242, foreground: { pid: 4243 }, status: { app: "omp", state: "working" } }),
+          };
+        }
+        return { exitCode: 0, stdout: "", stderr: "" };
+      },
+    });
+    const place = { kind: "herdr" as const, pane: "t4vw", core: true as const };
+    expect(await client.paneNow(place)).toEqual({ inFront: false, status: "working", pids: [4242, 4243], root: 4242 });
+    expect(await client.showPane(place)).toEqual({ shown: true });
+    expect(await client.closePane(place)).toBe("closed");
+    expect(calls).toEqual([
+      ["hc", "get", "t4vw", "--json"],
+      ["herdr-app", "do", "terminal.show", "--terminal", "t4vw"],
+      ["hc", "kill", "t4vw"],
+    ]);
+  });
+
+  test("falls back to open -a Herdr on macOS when herdr-app window is closed and marks finished terminals gone", async () => {
+    const calls: string[][] = [];
+    const client = createInboxHerdr({
+      defaultSocket: null,
+      platform: "darwin",
+      run: async (argv) => {
+        calls.push(argv);
+        if (argv[0] === "hc" && argv[1] === "get") {
+          return { exitCode: 0, stderr: "", stdout: JSON.stringify({ state: "finished", pid: 100 }) };
+        }
+        if (argv[0] === "herdr-app") return { exitCode: 1, stdout: "", stderr: "Connection refused" };
+        return { exitCode: 0, stdout: "", stderr: "" };
+      },
+    });
+    const place = { kind: "herdr" as const, pane: "t9ab", core: true as const };
+    expect(await client.paneNow(place)).toBe("gone");
+    expect(await client.showPane(place)).toEqual({ shown: true });
+    expect(calls.slice(1)).toEqual([
+      ["herdr-app", "do", "terminal.show", "--terminal", "t9ab"],
+      ["open", "-a", "Herdr"],
+    ]);
+  });
+});

@@ -12,6 +12,7 @@ import { inboxUrl } from '../../inboxUrl';
 export const REX_SHOW_REFUSED = "Rex didn't show it. Turn on Remote Control in Rex's settings.";
 /** Said when the pane or the app is gone. */
 export const REX_SHOW_FAILED = "Rex didn't show it.";
+export const HERDR_SHOW_FAILED = "Herdr didn't show it.";
 /** How long the line stays under the row. */
 export const REX_SHOW_NOTE_MS = 8_000;
 
@@ -40,17 +41,19 @@ export function useRexShowNote(session: string): string | null {
  * window's live region says it too), and the item leaves the agent's menu until Rex's app confirms a jump again.
  * `there`: with no Rex app of the person's beside this window, the one on the agent's own computer goes.
  */
-export function showInRex(session: string, announce?: (text: string) => void, machine: string | null = null, there = false): void {
+export function showInRex(session: string, announce?: (text: string) => void, machine: string | null = null, there = false, kind: 'rex' | 'herdr' = 'rex'): void {
   setNote(null);
   const failed = (text: string) => {
     dropRexShow(session);
     setNote({ session, text });
     announce?.(text);
   };
-  void post<{ shown?: unknown; refused?: unknown }>(inboxUrl('/rex/show', undefined, machine), { session, ...(there ? { there } : {}) }).then(
+  const route = kind === 'herdr' ? '/herdr/show' : '/rex/show';
+  const fallback = kind === 'herdr' ? HERDR_SHOW_FAILED : REX_SHOW_FAILED;
+  void post<{ shown?: unknown; refused?: unknown }>(inboxUrl(route, undefined, machine), { session, ...(there ? { there } : {}) }).then(
     (answer) => {
-      if (answer.shown !== true) failed(answer.refused === true ? REX_SHOW_REFUSED : REX_SHOW_FAILED);
+      if (answer.shown !== true) failed(answer.refused === true && kind === 'rex' ? REX_SHOW_REFUSED : fallback);
     },
-    () => failed(REX_SHOW_FAILED),
+    () => failed(fallback),
   );
 }
