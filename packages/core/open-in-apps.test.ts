@@ -125,10 +125,11 @@ describe("openInMacArgv", () => {
 describe("JetBrains catalog entries", () => {
   test("nine IDEs after Android Studio, each with its own icon, opening at a line on every platform", () => {
     const ids = OPEN_IN_APPS.map((app) => app.id);
-    expect(ids.slice(ids.indexOf("android-studio"), ids.indexOf("terminal"))).toEqual([
+    expect(ids.slice(ids.indexOf("android-studio"), ids.indexOf("herdr"))).toEqual([
       "android-studio",
       ...JETBRAINS_IDS,
     ]);
+    expect(getOpenInApp("herdr")).toMatchObject({ id: "herdr", kind: "terminal", icon: "herdr" });
     const icons = JETBRAINS_IDS.map((id) => getOpenInApp(id)!.icon);
     expect(new Set(icons).size).toBe(JETBRAINS_IDS.length);
     for (const id of JETBRAINS_IDS) {

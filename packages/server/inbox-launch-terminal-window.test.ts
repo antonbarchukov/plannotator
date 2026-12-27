@@ -12,9 +12,23 @@ test("Windows: cmd.exe and start never see the command's own characters, and Pow
 });
 
 test("macOS: the command is an argument of the script, never part of its text", () => {
-  const argv = terminalWindowArgv(command, "darwin", (name) => `/usr/bin/${name}`)!;
+  const argv = terminalWindowArgv(command, "darwin", (name) => (name === "osascript" ? "/usr/bin/osascript" : null))!;
   expect(argv.at(-1)).toBe(command);
   expect(argv.slice(0, -1).join("\n")).not.toContain("attach");
+});
+
+test("macOS and Linux prefer hc + herdr-app when hc is installed", () => {
+  const which = (name: string) => (name === "hc" || name === "herdr-app" ? `/usr/local/bin/${name}` : null);
+  const mac = terminalWindowArgv(command, "darwin", which)!;
+  expect(mac[0]).toBe("/bin/sh");
+  expect(mac[3]).toBe("plannotator-herdr");
+  expect(mac[4]).toBe("/usr/local/bin/hc");
+  expect(mac[5]).toBe("/usr/local/bin/herdr-app");
+  expect(mac[6]).toBe("darwin");
+  expect(mac.at(-1)).toBe(command);
+  const linux = terminalWindowArgv(command, "linux", which)!;
+  expect(linux[6]).toBe("linux");
+  expect(linux.at(-1)).toBe(command);
 });
 
 test("Linux has none", () => {

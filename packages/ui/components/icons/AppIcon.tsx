@@ -57,6 +57,7 @@ export const APP_ICON_MARKS: Record<string, string> = {
   "jetbrains-rm": 'RM',
   "jetbrains-cl": 'CL',
   "jetbrains-rr": 'RR',
+  "herdr": 'HD',
 };
 
 const MarkIcon: React.FC<{ code: string; className?: string }> = ({ code, className }) => (

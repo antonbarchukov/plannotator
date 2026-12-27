@@ -97,7 +97,7 @@ export function inboxRunFolder(root: string, folder: string | null, home = homed
 }
 
 /** Terminals in the order the card prefers them: one the person installed over the system's own. */
-const TERMINAL_ORDER = ["ghostty", "iterm2", "warp", "terminal", "powershell"];
+const TERMINAL_ORDER = ["herdr", "ghostty", "iterm2", "warp", "terminal", "powershell"];
 
 /**
  * "Open in terminal": the person's terminal app, opened in the run's folder, through Open in's own launcher

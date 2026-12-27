@@ -222,6 +222,39 @@ export function openWithApp(
   const platform = currentPlatform();
   const target = app.kind === "terminal" ? path.dirname(absPath) : absPath;
 
+  if (app.id === "herdr") {
+    const herdrApp = Bun.which("herdr-app", { PATH: childPath() }) ?? "herdr-app";
+    if (platform === "mac") {
+      const appName = locateApp(app, platform) ?? app.mac?.appName ?? "Herdr";
+      return runArgv(
+        "/bin/sh",
+        [
+          "-c",
+          'if "$1" do space.new --folder "$2" >/dev/null 2>&1; then exit 0; fi; exec open -a "$3" "$2"',
+          "plannotator-herdr",
+          herdrApp,
+          target,
+          appName,
+        ],
+        app.label,
+      );
+    }
+    if (platform === "linux") {
+      const bin = locateApp(app, platform) ?? app.linux?.bin ?? herdrApp;
+      return runArgv(
+        "/bin/sh",
+        [
+          "-c",
+          'if "$1" do space.new --folder "$2" >/dev/null 2>&1; then exit 0; fi; exec "$1"',
+          "plannotator-herdr",
+          bin,
+          target,
+        ],
+        app.label,
+      );
+    }
+  }
+
   if (platform === "mac") {
     if (!app.mac?.appName) {
       return Promise.resolve({

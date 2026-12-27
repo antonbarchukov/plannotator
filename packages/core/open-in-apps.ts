@@ -216,6 +216,14 @@ export const OPEN_IN_APPS: OpenInApp[] = [
 
   // ── Terminals ──────────────────────────────────────────────────────────
   {
+    id: 'herdr',
+    label: 'Herdr',
+    kind: 'terminal',
+    icon: 'herdr',
+    mac: { appName: 'Herdr' },
+    linux: { bin: 'herdr-app' },
+  },
+  {
     id: 'terminal',
     label: 'Terminal',
     kind: 'terminal',
