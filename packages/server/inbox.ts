@@ -797,6 +797,7 @@ export const INBOX_FORBIDDEN_PORT = 19432;
 const SSE_HEARTBEAT_MS = 15_000;
 /** How often idle threads' messages are let go (store-log/thread-cache.ts sweep), and below what share of available memory all go. */
 const INBOX_THREAD_SWEEP_MS = 60_000;
+const INBOX_SEARCH_IDLE_MS = 5 * 60_000;
 const INBOX_MEMORY_SHORT = 0.1;
 
 async function inboxMemoryShort(): Promise<boolean> {
@@ -1671,9 +1672,11 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
   // Threads idle past the cache's limit leave memory each minute; when the computer runs short, every thread that may.
   const threadSweep = setInterval(() => {
     void inboxMemoryShort().then((pressure) => {
-      store.sweepThreads({ pressure });
-      // Short of memory: the search index goes after a minute without a search. Otherwise it stays built.
-      if (pressure) search.index.dropIfIdle(60_000);
+      const evicted = store.sweepThreads({ pressure });
+      // Drop an idle search index after 5 minutes (1 minute under memory pressure); the next search rebuilds it on demand.
+      const droppedSearch = search.index.dropIfIdle(pressure ? 60_000 : INBOX_SEARCH_IDLE_MS);
+      // JSC retains freed heap pages until a synchronous collection runs.
+      if ((evicted > 0 || droppedSearch || pressure) && typeof Bun !== "undefined") Bun.gc(true);
     });
     indexSaves.tick();
   }, INBOX_THREAD_SWEEP_MS);
