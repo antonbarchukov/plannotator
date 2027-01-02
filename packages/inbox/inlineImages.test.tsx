@@ -491,7 +491,7 @@ test.skipIf(!hasDom)("ui's image rows stay out of a message body: its pictures k
   await render(body, [WINDOW_SHOT, ICON_SHOT, PAGE_SHOT], []);
   const bodyEl = host!.querySelector('.ib-body')!;
   // ui would mark each of these paragraphs as a row (data-image-row) and cap or size its images with classes
-  // that fight `.ib-body img[data-ib-fit]`: the 70vh cap would become 30rem, a row would squeeze each picture to 12rem.
+  // that fight `.ib-body img[data-ib-fit]`: the 280 px cap would become 30rem, a row would squeeze each picture to 12rem.
   expect(bodyEl.querySelectorAll('[data-image-row]')).toHaveLength(0);
   const imageClasses = Array.from(bodyEl.querySelectorAll('*')).flatMap((el) => [...el.classList].filter((cls) => cls.startsWith('[&_img]')));
   expect(imageClasses).toEqual([]);

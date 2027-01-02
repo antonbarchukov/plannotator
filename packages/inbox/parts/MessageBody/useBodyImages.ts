@@ -166,8 +166,8 @@ export function useBodyImages({
     [imageOf, refOf],
   );
   // Each picture's box, from its recorded size before it loads (no jump as the thread fills in), and the
-  // "Show all" of a very long one. Before paint on every render; again when a picture loads, the body's
-  // column changes width or the window changes height.
+  // "Show all" of a very long one. Before paint on every render; again when a picture loads, or the body's
+  // column or the window changes size.
   const openPictures = useRef(new Set<string>());
   const fitImages = useCallback(() => {
     const body = bodyRef.current;

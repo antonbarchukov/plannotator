@@ -218,18 +218,13 @@ export function isScaledImageUrl(url: string): boolean {
 /**
  * How a picture in a message body is drawn (approval "inbox-inline-image-fit", 2026-11-10; inbox.css
  * `img[data-ib-fit]`). Whole: at most the column wide, at most its own width, at most the cap high
- * (`messageImageCap`), its shape kept, never drawn larger than its file. The one exception is a picture more
+ * (`MESSAGE_IMAGE_CAP_PX`), its shape kept, never drawn larger than its file. The one exception is a picture more
  * than `LONG_MESSAGE_IMAGE_RATIO` times as tall as it is wide that would pass the cap (a full-page capture):
  * it keeps the column's width and shows its top down to the cap, with "Show all" under it (Thread.tsx).
  */
-export const MESSAGE_IMAGE_HEIGHT_SHARE = 0.7;
-export const MESSAGE_IMAGE_MIN_CAP_PX = 320;
+/** The tallest a picture in a message is drawn, in any window (inbox.css `--ib-cap`): a preview, so the words and questions around it stay on screen. */
+export const MESSAGE_IMAGE_CAP_PX = 280;
 export const LONG_MESSAGE_IMAGE_RATIO = 3;
-
-/** The tallest a picture in a message is drawn in a window `windowHeight` high: 70% of it, never under 320 px. */
-export function messageImageCap(windowHeight: number): number {
-  return Math.max(MESSAGE_IMAGE_MIN_CAP_PX, windowHeight * MESSAGE_IMAGE_HEIGHT_SHARE);
-}
 
 /** A picture more than three times as tall as it is wide: the only shape that is ever cut. */
 export function isLongMessageImage(size: { width: number; height: number }): boolean {
@@ -237,12 +232,11 @@ export function isLongMessageImage(size: { width: number; height: number }): boo
 }
 
 /**
- * The size a picture of `size` is drawn at in a column `column` wide, in a window `windowHeight` high, and
- * whether only its top shows (`cut`). The CSS draws the same numbers; this is the rule in one place, for the
- * "Show all" control and the tests.
+ * The size a picture of `size` is drawn at in a column `column` wide, and whether only its top shows (`cut`).
+ * The CSS draws the same numbers; this is the rule in one place, for the "Show all" control and the tests.
  */
-export function fitMessageImage(size: { width: number; height: number }, column: number, windowHeight: number): { width: number; height: number; cut: boolean } {
-  const cap = messageImageCap(windowHeight);
+export function fitMessageImage(size: { width: number; height: number }, column: number): { width: number; height: number; cut: boolean } {
+  const cap = MESSAGE_IMAGE_CAP_PX;
   const across = Math.min(column, size.width);
   if (isLongMessageImage(size) && (across * size.height) / size.width > cap) return { width: across, height: cap, cut: true };
   const scale = Math.min(1, column / size.width, cap / size.height);
@@ -312,7 +306,6 @@ function pictureKey(img: HTMLImageElement): string {
  */
 export function syncMessageImages(body: HTMLElement, recordedOf: (img: HTMLImageElement) => { width?: number; height?: number } | null, open: ReadonlySet<string>): void {
   const kept = new Set<Element>();
-  const view = body.ownerDocument.defaultView;
   for (const img of body.querySelectorAll<HTMLImageElement>('img')) {
     if (img.hasAttribute('data-question-picture') || img.hidden) continue;
     const recorded = recordedOf(img);
@@ -321,10 +314,7 @@ export function syncMessageImages(body: HTMLElement, recordedOf: (img: HTMLImage
     const box = fitMessageImageElement(img, recorded);
     if (!box || !isLongMessageImage(box) || img.closest('[data-sent-pictures]')) continue;
     const isOpen = open.has(pictureKey(img));
-    // The cap the CSS drew with (`max-height`, in px once computed); the window's height where there is no layout.
-    const drawnCap = isOpen || !view ? NaN : parseFloat(view.getComputedStyle(img).maxHeight);
-    const windowHeight = Number.isFinite(drawnCap) && drawnCap > 0 ? drawnCap / MESSAGE_IMAGE_HEIGHT_SHARE : (view?.innerHeight ?? 0);
-    const cut = fitMessageImage(box, img.clientWidth > 0 ? img.clientWidth : box.width, windowHeight).cut;
+    const cut = fitMessageImage(box, img.clientWidth > 0 ? img.clientWidth : box.width).cut;
     img.toggleAttribute('data-ib-open', isOpen);
     img.toggleAttribute('data-ib-cut', cut);
     if (!isOpen && !cut) continue;

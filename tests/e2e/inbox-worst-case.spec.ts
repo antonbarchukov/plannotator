@@ -179,11 +179,11 @@ for (const [w, scheme] of [...WIDTHS.map((w) => [w, 'light'] as const), [WIDTHS[
         });
         expect(scrollLeft, 'the wide metrics table scrolls independently of the pane').toBeGreaterThan(0);
       }
-      // A full-page capture (390 by 4000) shows its top down to 70% of the window (never under 320 px); "Show all" opens it in place.
+      // A full-page capture (390 by 4000) shows its top down to the 280 px cap; "Show all" opens it in place.
       const img = page.locator('section.ib-pane .ib-body img[data-ib-cut]');
       await expect(img).toHaveCount(1);
       const cut = (await img.boundingBox())!;
-      expect(cut.height).toBeLessThanOrEqual(Math.max(320, w.height * 0.7) + 1);
+      expect(Math.round(cut.height)).toBe(280);
       expect(cut.width).toBeLessThanOrEqual(390.5);
       const more = page.locator('section.ib-pane .ib-body').getByRole('button', { name: 'Show all of The checkout page on a phone' });
       await expect(more).toBeVisible();
