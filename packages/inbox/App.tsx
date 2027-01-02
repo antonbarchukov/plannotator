@@ -160,6 +160,7 @@ import { AgentNoteDialog } from './components/AgentNoteDialog';
 import { ConnectLine } from './components/ConnectLine';
 import { FeedbackDialog } from './components/FeedbackDialog';
 import { SystemSetupHost } from './system/SetupHost';
+import { HarnessFeedbackHost } from './harnessFeedback/HarnessFeedback'; import { openHarnessFeedback } from './harnessFeedback/opener';
 import { systemShown } from './system/gate';
 import { useSystemProjects } from './system/projects';
 import { systemDropped, systemEscapeTo, systemKept } from './system/route';
@@ -5381,7 +5382,7 @@ function Inbox() {
             onRestartSessions={() => leave({ page: 'settings', project: null, thread: null, section: 'agents' })}
             mcpCommand={settings?.mcp_command ?? null}
             onShortcuts={() => setMapOpen(true)} onTour={settings?.tour && !tourOn ? startTour : undefined} version={latest?.version ?? settings?.version ?? 'dev'}
-            onFeedback={setFeedbackOpen /* the Help menu's Feedback or Common questions: the dialog on that tab */}
+            onFeedback={setFeedbackOpen /* the Help menu's Feedback or Common questions: the dialog on that tab */} onHarnessFeedback={settings?.harness_feedback ? openHarnessFeedback : undefined}
             onAccounts={() => leave({ page: 'accounts', project: null, thread: null })}
             footHeld={settings === null && !settingsReadFailed && !settingsLate} listHeld={latest === null && loadError === null}
           />
@@ -5625,13 +5626,12 @@ function Inbox() {
       )}
       {/* System → Set up a project: B2's System button and B1's Set up call `openSystemSetup()` (system/opener.ts). */}
       <SystemSetupHost settings={settings} phone={phone} showToast={showToast} />
+      <HarnessFeedbackHost settings={settings} phone={phone} page={route.page} thread={thread && thread.thread_id === route.thread ? thread : null} showToast={showToast} />
       {feedbackOpen && (
         <FeedbackDialog
           version={latest?.version ?? settings?.version ?? 'dev'} tab={feedbackOpen}
           phone={phone}
-          onSend={async (input) => {
-            await inboxApi.sendFeedback(input);
-          }}
+          onSend={async (input) => void (await inboxApi.sendFeedback(input))}
           onCopyPrompt={(draft) => {
             // The copy starts inside the click (the clipboard needs it); the dialog closes so the toast is in view.
             const copied = copyTextToClipboard(feedbackPrompt(settings?.mcp_command ?? null, draft));

@@ -1078,6 +1078,7 @@ packages/ui/components/Viewer.commentDrafts.test.tsx
 packages/inbox/fullViewCommentDot.test.tsx
 packages/ui/components/diagram/DiagramComposer.card.test.tsx
 packages/inbox/composeRemoteLaunch.test.tsx
+packages/inbox/harnessFeedback/harnessFeedback.test.tsx
 packages/inbox/composeOtherFolder.test.tsx
 packages/inbox/activityChart.test.tsx
 packages/inbox/composeClone.test.tsx

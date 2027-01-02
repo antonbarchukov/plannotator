@@ -558,6 +558,7 @@ import { createInboxEmbedPages, createInboxEmbeds } from "./inbox-embeds";
 import { createInboxArtifactActions } from "./inbox-artifact-actions";
 import { createInboxPages } from "./inbox-pages";
 import { createInboxFeedback, INBOX_FEEDBACK_PATH } from "./inbox-feedback";
+import { createInboxHarnessFeedback } from "./inbox-harness-feedback";
 import { forgeCardRefResolver, resolveInboxCardRefs } from "./inbox-card-refs";
 import { createCardFavicons, type CardFaviconOptions } from "./inbox-card-favicons";
 import { createLinkPreviews, type LinkPreviewOptions } from "./inbox-link-previews";
@@ -921,6 +922,8 @@ export interface InboxServerOptions {
    * `PLANNOTATOR_FEEDBACK_URL`, else the feedback Worker's constant URL.
    */
   feedbackUrl?: string;
+  /** Tests: the folder whose project holds the Harness feedback thread (inbox-harness-feedback.ts). Default: `~/personal-repos/dotfiles`. */
+  harnessFeedbackDir?: string;
   /** Tests: the debug log on or off. Default: `PLANNOTATOR_INBOX_DEBUG=1` or the config's `inboxDebug`. */
   debug?: boolean;
   /** Tests: how long a window's record outlives its last event stream (default `WINDOW_GRACE_MS`). */
@@ -5852,6 +5855,8 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
     mcp_entry: mcpEntryState(),
     home: homedir(),
     data_dir: dataDir,
+    /** Harness feedback's project is on this computer: the window offers its quick capture. Absent: no. */
+    ...(harnessFeedback.on() ? { harness_feedback: true as const } : {}),
     inbox_tool: inboxToolState(),
     notifications: notificationsState(),
     /** Whether a notification can reach the person now: the windows open and how many may notify. */
@@ -10137,6 +10142,7 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
   // The sidebar's Feedback dialog: forwards what the person typed to the feedback Worker (inbox-feedback.ts),
   // with the names of the agents that wrote here (names only, read at each Send).
   const feedback = createInboxFeedback({ version, json, store, ...(options.feedbackUrl ? { url: () => options.feedbackUrl! } : {}) });
+  const harnessFeedback = createInboxHarnessFeedback({ store, serverSession, resolveProject, readBody: (req) => readBody(req), json, dir: options.harnessFeedbackDir });
   const stopPinEvents = store.onPinsChange(() => {
     for (const listener of pinListeners) listener();
   });
@@ -12845,6 +12851,8 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
       // Feedback (the sidebar's Feedback dialog): sent on, never stored here.
       const fed = await feedback.route(req, path);
       if (fed) return fed;
+      const harnessFed = await harnessFeedback.route(req, path);
+      if (harnessFed) return harnessFed;
 
       // The Board's cards (approval "inbox-board", step 1): the person's read and moves.
       if (path === "/api/inbox/cards") {

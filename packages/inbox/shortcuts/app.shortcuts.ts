@@ -7,7 +7,7 @@ import { INBOX_SHORTCUT_EXTRAS, type InboxShortcutExtras } from './extras';
  * `?` is matched by its character (`event.key`), so it is Shift+/ on a US
  * keyboard and Shift+, on a French one.
  */
-export type InboxAppAction = 'openMap' | 'goInbox' | 'goBoard' | 'goPulls' | 'goDrafts' | 'goSettings' | 'compose' | 'refresh' | 'toggleSidebar' | 'leavePage';
+export type InboxAppAction = 'openMap' | 'goInbox' | 'goBoard' | 'goPulls' | 'goDrafts' | 'goSettings' | 'compose' | 'harnessFeedback' | 'refresh' | 'toggleSidebar' | 'leavePage';
 
 export function buildInboxAppShortcuts(extras: InboxShortcutExtras = INBOX_SHORTCUT_EXTRAS) {
   const goTo: Partial<Record<InboxAppAction, ShortcutDefinition>> = extras.goTo
@@ -42,6 +42,15 @@ export function buildInboxAppShortcuts(extras: InboxShortcutExtras = INBOX_SHORT
         hint: 'Starts a new thread with an agent.',
         preventDefault: true,
         displayOrder: 4.5,
+      },
+      harnessFeedback: {
+        // harnessFeedback/HarnessFeedback.tsx. Not ⌘⇧. (the canvas's larger text, and the VS Code extension's annotate).
+        description: 'Harness feedback',
+        bindings: ['Mod+Shift+;'],
+        section: 'Everywhere',
+        hint: 'When the dotfiles project is on this computer.',
+        preventDefault: true,
+        displayOrder: 4.55,
       },
       refresh: {
         // App.tsx: the list header's ↻ (approval "inbox-refresh-key"; "R for refresh", beside ⌘R; plain R stays Reply).

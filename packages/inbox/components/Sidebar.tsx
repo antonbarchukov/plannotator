@@ -9,6 +9,7 @@ import { restartAgentsDescription, restartAgentsLabel, restartAgentsOf } from '.
 import type { ProjectFolder } from '../api';
 import { ConnectAgentPill } from '../parts/ConnectAgentPill';
 import { SidebarHeading } from '../parts/SidebarHeading';
+import { HarnessFeedbackButton } from '../harnessFeedback/HarnessFeedback';
 import { formatCount } from '../format';
 import { CoordinatorNav } from '../coordinator/CoordinatorNav';
 import { coordinatorOfChat, useCoordinators } from '../coordinator/coordinatorStore';
@@ -236,6 +237,8 @@ export interface SidebarProps {
    * Absent: no "?" on the Settings row (the onboarding tour's sidebar).
    */
   onFeedback?: (tab: HelpFeedbackTab) => void;
+  /** Harness feedback's quick capture: its button in the foot bar. Absent (its project is not on this computer): no button. */
+  onHarnessFeedback?: () => void;
   /** Opens the Accounts page (#accounts) from its row at the foot, the sidebar item `usage`. Absent: no row. */
   onAccounts?: () => void;
   /**
@@ -704,6 +707,7 @@ export function Sidebar(props: SidebarProps) {
                 <span className="ib-setrow-l">Settings</span>
               </button>
             </Tip>
+            {props.onHarnessFeedback && <HarnessFeedbackButton onOpen={pick(props.onHarnessFeedback)} />}
             {usageShown && <UsageRing threads={props.agentRows} on={props.page === 'accounts'} onOpen={pick(() => props.onAccounts?.())} />}
             {helpShown && (
               <HelpMenu

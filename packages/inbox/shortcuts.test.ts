@@ -76,6 +76,18 @@ describe('the Inbox surface', () => {
     expect(inboxFileViewerShortcuts.shortcuts.toggleTools.bindings).toEqual(htmlAnnotateShortcuts.shortcuts.toggleTools.bindings);
   });
 
+  test('⌘⇧; is Harness feedback as every browser spells it, and nothing else in the Inbox or on its canvas takes it', () => {
+    const keydown = (init: KeyboardEventInit) => ({ key: '', code: 'Semicolon', metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...init }) as KeyboardEvent;
+    const registry = [...inboxShortcutRegistry, htmlAnnotateShortcuts];
+    const taken = (event: KeyboardEvent) =>
+      registry.flatMap((scope) => Object.entries(scope.shortcuts).filter(([, s]) => s.bindings.some((b) => matchesShortcutBinding(event, b, scope))).map(([action]) => action));
+    for (const mod of [{ metaKey: true }, { ctrlKey: true }]) {
+      for (const key of [';', ':']) expect(taken(keydown({ key, shiftKey: true, ...mod }))).toEqual(['harnessFeedback']);
+      expect(taken(keydown({ key: ';', ...mod }))).toEqual([]);
+    }
+    expect(taken(keydown({ key: ':', shiftKey: true }))).toEqual([]);
+  });
+
   test('the bindings match the keys the Inbox reacts to, and only without ⌘ / Ctrl / Alt', () => {
     const keydown = (init: KeyboardEventInit) => ({ key: '', code: '', metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...init }) as KeyboardEvent;
     const { escape, next, previous } = inboxFileViewerShortcuts.shortcuts;

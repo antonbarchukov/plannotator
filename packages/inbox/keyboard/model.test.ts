@@ -81,7 +81,7 @@ describe('the keyboard model, every sequence up to ' + MAX_KEYS + ' keys', () =>
     const flaws: string[] = [];
     for (const { state, path } of all) {
       if (state.overlay !== 'none' || typing(state)) continue;
-      for (const key of ['?', '/', 'Mod+K', 'C', 'H'] as const) {
+      for (const key of ['?', '/', 'Mod+K', 'Mod+Shift+;', 'C', 'H'] as const) {
         const opened = press(state, key);
         if (opened.overlay === 'none') continue;
         if (JSON.stringify(press(opened, 'Escape')) !== JSON.stringify(state)) flaws.push(`${at(path)}: ${key} then Escape`);

@@ -1,0 +1,56 @@
+/* Harness feedback's quick capture (HarnessFeedback.tsx): the Feedback dialog's box and phone sheet (.ib-fbk, inbox.css),
+   smaller and nearer the top, and its button in the sidebar's foot bar (settingsBar.css lays the bar out). */
+dialog.ib-dlg.ib-hfb:not(.ib-fbk-phone) { width: min(480px, calc(100vw - 32px)); margin: max(16px, 16vh) auto auto; max-height: calc(100vh - max(16px, 16vh) - 16px); }
+.ib-hfb .ib-dlg-in { padding: 16px 18px; }
+.ib-hfb .ib-bfield { margin-top: 12px; }
+.ib-hfb .ib-bfield .ib-fbk-msg { min-height: 96px; }
+
+/* In and out: a fade for everyone, the slide only without Reduce motion. */
+dialog.ib-hfb, dialog.ib-hfb::backdrop { transition: opacity 180ms var(--ib-ease-enter); }
+dialog.ib-hfb-leaving, dialog.ib-hfb-leaving::backdrop { opacity: 0; transition-duration: 130ms; }
+dialog.ib-hfb-leaving { pointer-events: none; }
+@starting-style { dialog.ib-hfb[open], dialog.ib-hfb[open]::backdrop { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  dialog.ib-hfb { transition-property: opacity, translate; }
+  dialog.ib-hfb-leaving { translate: 0 -6px; }
+  dialog.ib-hfb-leaving.ib-fbk-phone { translate: 0 24px; }
+  @starting-style {
+    dialog.ib-hfb[open] { translate: 0 -12px; }
+    dialog.ib-hfb[open].ib-fbk-phone { translate: 0 48px; }
+  }
+}
+
+/* One pill travels under three equal choices, on the house pill spring (stiffness 260, damping ratio 0.725, 500 ms). */
+.ib-hfb-kinds { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-top: 14px; }
+.ib-hfb-pill { position: absolute; inset: 2px auto 2px 2px; width: calc((100% - 4px) / 3); border: 1px solid transparent; border-radius: var(--ib-r8-s, 6px); background: var(--look-step-2, var(--card)); }
+.ib-hfb-kinds[data-kind="bad"] .ib-hfb-pill { translate: 100% 0; }
+.ib-hfb-kinds[data-kind="idea"] .ib-hfb-pill { translate: 200% 0; }
+.ib-hfb-kinds .ib-seg-o { justify-content: center; user-select: none; -webkit-user-select: none; font-weight: 500; transition: color 200ms ease-out; }
+/* look.css paints a segment's chosen option itself (hence this weight); here the pill is that paint. */
+html:root .pn-inbox.pn-inbox .ib-hfb-kinds .ib-seg-o[data-on] { background: none; font-weight: 500; }
+@media (prefers-reduced-motion: no-preference) {
+  .ib-hfb-pill { transition: translate 500ms linear(0, 0.067, 0.217, 0.396, 0.569, 0.718, 0.835, 0.92, 0.978, 1.012, 1.03, 1.036, 1.035, 1.031, 1.024, 1.018, 1.012, 1.007, 1.004, 1.001, 1); }
+}
+
+.ib-hfb-acts { margin-top: 12px; align-items: center; flex-wrap: nowrap; }
+.ib-hfb-link { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--ib-fs-13, 13px); color: var(--muted-foreground); cursor: pointer; }
+.ib-hfb-link input { flex: none; margin: 0; accent-color: var(--primary); }
+.ib-hfb-link-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.pn-inbox .ib-hfb-tg { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--ib-r8-s, 6px); color: var(--muted-foreground); }
+@media (hover: hover) {
+  .pn-inbox .ib-hfb-tg:hover { background: var(--ib-side-menu-s, var(--muted)); color: var(--foreground); }
+}
+/* A fourth target in the bar, so settingsBar.css's two steps come sooner. Settings is 3.89 em wide after its glyph (34 px).
+   Under four 32 px targets' room they are 28 px and touch (the margin takes back the row's gap), so the word stays at the
+   default sidebar; it goes where less than 6 px would be left before them. */
+@container ib-setbar (max-width: calc(179.5px + 3.9em)) {
+  .pn-inbox .ib-setrow[data-bar]:not([data-sheet-foot]):has(.ib-hfb-tg) > .ib-nav { padding-right: 5px; }
+  .pn-inbox .ib-setrow[data-bar]:not([data-sheet-foot]):has(.ib-hfb-tg) :is(.ib-hfb-tg, .ib-keys-tg, .ib-theme-tg, .ib-usage-tg) { width: 28px; margin-left: -2px; }
+}
+@container ib-setbar (max-width: calc(151.5px + 3.9em)) {
+  .pn-inbox .ib-setrow[data-keys][data-theme]:has(.ib-usage-tg):has(.ib-hfb-tg) .ib-setrow-l { display: none; }
+}
+.pn-inbox .ib-sb-sheet-in .ib-hfb-tg { width: 44px; height: 44px; margin-left: auto; border-radius: 10px; }
+.pn-inbox .ib-sb-sheet-in .ib-hfb-tg .ib-ic { width: 20px; height: 20px; }
+.pn-inbox .ib-sb-sheet-in .ib-setrow .ib-hfb-tg ~ :is(.ib-usage-tg, .ib-help-tg, .ib-theme-tg) { margin-left: 0; }

@@ -32,6 +32,7 @@ export type Focus =
   | 'artifacts-heading'
   | 'artifacts-button'
   | 'compose-field'
+  | 'feedback-field'
   | 'snooze-menu';
 
 type BasePage = 'inbox' | 'board' | 'reviews' | 'drafts';
@@ -53,8 +54,8 @@ export interface KeyState {
   box: boolean;
   /** Words kept as a draft (the foot says Edit draft). */
   draft: boolean;
-  /** Overlays: the shortcut map, the search palette, a new message (C) and the Snooze times (H); at most one. */
-  overlay: 'none' | 'map' | 'search' | 'compose' | 'snooze';
+  /** Overlays: the shortcut map, the search palette, a new message (C), harness feedback (⌘⇧;) and the Snooze times (H); at most one. */
+  overlay: 'none' | 'map' | 'search' | 'compose' | 'feedback' | 'snooze';
   /** Where focus goes back to when the overlay closes. */
   overlayReturn: Focus | null;
   /** Where Settings goes back to (Escape, ‹ Inbox). */
@@ -88,12 +89,13 @@ export type ModelKey =
   | 'H'
   | 'C'
   | 'Mod+K'
+  | 'Mod+Shift+;'
   | 'Mod+Enter'
   | 'type'
   | 'singleKeysOff'
   | 'singleKeysOn';
 
-export const MODEL_KEYS: readonly ModelKey[] = ['Escape', 'ArrowDown', 'Enter', 'R', 'O', 'F', 'J', 'Shift+J', 'N', 'Shift+O', 'H', 'C', '?', '/', 'G I', 'G B', 'G S', 'G P', 'G D', 'Mod+K', 'Mod+Enter', 'type', 'singleKeysOff', 'singleKeysOn'];
+export const MODEL_KEYS: readonly ModelKey[] = ['Escape', 'ArrowDown', 'Enter', 'R', 'O', 'F', 'J', 'Shift+J', 'N', 'Shift+O', 'H', 'C', '?', '/', 'G I', 'G B', 'G S', 'G P', 'G D', 'Mod+K', 'Mod+Shift+;', 'Mod+Enter', 'type', 'singleKeysOff', 'singleKeysOn'];
 
 /** The single keys (Single-key shortcuts turns them off): every model key that is one plain key or a sequence of them. */
 export const MODEL_BARE_KEYS: readonly ModelKey[] = ['R', 'O', 'F', 'J', 'Shift+J', 'N', 'Shift+O', 'H', 'C', '?', '/', 'G I', 'G B', 'G S', 'G P', 'G D'];
@@ -115,7 +117,7 @@ export const START: KeyState = {
   remembered: 'side',
 };
 
-const TEXT_FIELDS: ReadonlySet<Focus> = new Set(['reply-field', 'search-field', 'settings-field', 'compose-field']);
+const TEXT_FIELDS: ReadonlySet<Focus> = new Set(['reply-field', 'search-field', 'settings-field', 'compose-field', 'feedback-field']);
 
 /** A base page's heading: where G puts focus, and where Escape out of Settings lands. */
 const HEADING: Record<Exclude<BasePage, 'inbox'>, Focus> = { board: 'board-heading', reviews: 'reviews-heading', drafts: 'drafts-heading' };
@@ -149,18 +151,21 @@ export function press(state: KeyState, key: ModelKey): KeyState {
   // ⌘K opens search from anywhere, a field included; with the palette open it goes back to its field.
   if (key === 'Mod+K') {
     // The map and a new message are modal dialogs, and the Snooze times a menu: each keeps the chord.
-    if (state.overlay === 'map' || state.overlay === 'compose' || state.overlay === 'snooze') return state;
+    if (state.overlay === 'map' || state.overlay === 'compose' || state.overlay === 'feedback' || state.overlay === 'snooze') return state;
     if (state.overlay === 'search') return { ...state, focus: 'search-field' };
     return { ...state, overlay: 'search', overlayReturn: state.focus, focus: 'search-field' };
   }
+
+  // ⌘⇧; opens harness feedback from anywhere, a field included; any overlay keeps the chord.
+  if (key === 'Mod+Shift+;') return state.overlay === 'none' ? { ...state, overlay: 'feedback', overlayReturn: state.focus, focus: 'feedback-field' } : state;
 
   // A modal overlay keeps every key but its own.
   if (state.overlay === 'map') {
     if (key === 'Escape' || (key === '?' && state.singleKeys)) return { ...state, overlay: 'none', focus: state.overlayReturn ?? 'row', overlayReturn: null };
     return state;
   }
-  // A new message (C) and the Snooze times (H): Escape closes them, focus back where it was; nothing is sent or snoozed.
-  if (state.overlay === 'compose' || state.overlay === 'snooze') {
+  // A new message (C), harness feedback and the Snooze times (H): Escape closes them, focus back where it was; nothing is sent or snoozed.
+  if (state.overlay === 'compose' || state.overlay === 'feedback' || state.overlay === 'snooze') {
     if (key === 'Escape') return { ...state, overlay: 'none', focus: state.overlayReturn ?? 'row', overlayReturn: null };
     return state;
   }

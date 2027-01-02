@@ -90,6 +90,7 @@ const NAMED_TOKENS = new Set([
   // whitelist explicitly so typos like `Cmd` instead of `Mod` keep failing
   // validation.
   '.',
+  ';',
   '/',
   '[',
   ']',
@@ -423,6 +424,11 @@ function matchesKeyToken(event: ShortcutKeyEvent, token: string, options?: Short
 
   if (token === '-') {
     return event.code === 'Minus' || event.key === '-' || event.key === '_';
+  }
+
+  // With ⌘ held, Chrome on macOS reports ⇧; as `;` and Firefox as `:`.
+  if (token === ';') {
+    return event.key === ';' || (event.shiftKey && event.key === ':');
   }
 
   if (token === 'A-Z') {

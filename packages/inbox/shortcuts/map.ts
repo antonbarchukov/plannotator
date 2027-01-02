@@ -50,6 +50,7 @@ export const MAP_COLUMNS: MapGroup[][] = [
         { keys: [{ scope: inboxSearchShortcuts, action: 'openSearch' }] },
         { keys: [app('openMap')] },
         { keys: [app('compose')] },
+        { keys: [app('harnessFeedback')] },
         { keys: [app('refresh')] },
         { keys: [app('goInbox')] },
         { keys: [app('goBoard')] },

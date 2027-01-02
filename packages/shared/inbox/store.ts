@@ -2875,6 +2875,11 @@ export class InboxStore {
     return found;
   }
 
+  /** The newest open thread the project shows under this name, whoever started or renamed it, or null. */
+  openThreadNamed(projectId: string, name: string): string | null {
+    return this.newestOpen(projectId, this.openThreadsNamed(projectId, name, null, true));
+  }
+
   /** The open thread a message with this `thread` name and no reply_to would join in the project, or null. */
   threadRoutedBy(projectId: string, name: unknown): string | null {
     const checked = checkInboxThreadName(name);

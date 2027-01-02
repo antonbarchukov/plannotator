@@ -426,7 +426,7 @@ export interface SettingsModel {
    */
   cookie_host?: InboxCookieHost;
   /** The onboarding tour (config.json `inboxTour`): started, finished, skipped. Absent from an Inbox that predates it. */
-  tour?: InboxTourState;
+  tour?: InboxTourState; /** Harness feedback's project is on this computer (server inbox-harness-feedback.ts). Absent: no quick capture. */ harness_feedback?: true;
   /** Settings → Prompts: the Inbox reminder and the plan, review and annotate prompts. Absent from an older Inbox. */
   prompts?: InboxPromptsSettings;
   /** Settings → Agents' "Start agents from New message" switch (`enabled`) and, while on, its launch rows. Absent from an Inbox older than 0.29, which sent it only while on. */
