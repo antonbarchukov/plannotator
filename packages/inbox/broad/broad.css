@@ -1,0 +1,53 @@
+/* Broad View (packages/inbox/broad/): the repositories' list, and the picked change's diff edge to edge beside it. */
+
+.ib-broad { --ib-broad-bar: var(--ib-host-head-h, 46px); --ib-broad-lead: calc(var(--ib-fs-12, 12px) * 4.25); display: flex; padding: 0; overflow: hidden; }
+.ib-broad-list { flex: none; width: clamp(340px, 36%, 520px); min-width: 0; overflow-y: auto; padding: 0 12px 28px; border-right: 1px solid var(--ib-line); font-size: var(--ib-fs-13-5, 13.5px); }
+.ib-broad[data-phone] .ib-broad-list { width: 100%; border-right: 0; }
+.ib-broad-h { align-items: center; min-height: var(--ib-broad-bar); margin: 0 0 0 var(--ib-controls-left, 0px); padding: 0 10px; }
+.ib-broad-h h1 { font-size: var(--ib-fs-17, 17px); }
+.ib-broad-note { margin: 8px 10px; color: var(--muted-foreground); }
+
+.ib-broad-groups { position: relative; isolation: isolate; }
+.ib-broad-repo { display: flex; align-items: center; gap: 8px; margin: 0; padding: 14px 10px 6px; font-size: var(--ib-fs-13-5, 13.5px); font-weight: 600; min-width: 0; }
+.ib-broad-repo > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ib-broad-on { font-weight: 400; font-size: var(--ib-fs-12-5, 12.5px); color: var(--muted-foreground); }
+
+.ib-broad-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 32px; padding: 0 10px; border-radius: 7px; text-align: left; color: var(--foreground); user-select: none; }
+.ib-broad[data-phone] .ib-broad-row { min-height: 44px; }
+.ib-broad-row:hover:not([aria-current]) { background: var(--ib-hover); }
+.ib-broad-row:focus-visible, .ib-broad-more:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.ib-broad-sha { flex: none; display: inline-flex; width: var(--ib-broad-lead); font-family: var(--font-mono); font-size: var(--ib-fs-12, 12px); color: var(--muted-foreground); }
+.ib-broad-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ib-broad-row[aria-current] .ib-broad-t { font-weight: 550; }
+.ib-broad-place { flex: 0 1 auto; max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ib-fs-12-5, 12.5px); color: var(--muted-foreground); }
+.ib-broad-lines { flex: none; display: inline-flex; gap: 6px; font-size: var(--ib-fs-12-5, 12.5px); font-variant-numeric: tabular-nums; color: var(--muted-foreground); }
+.ib-broad-row time { flex: none; min-width: 3.2ch; text-align: right; font-size: var(--ib-fs-12-5, 12.5px); font-variant-numeric: tabular-nums; color: var(--muted-foreground); }
+.ib-broad-state { flex: none; font-size: var(--ib-fs-12-5, 12.5px); color: var(--muted-foreground); }
+.ib-broad-state[data-state="waiting"] { color: color-mix(in oklab, var(--warning) 80%, var(--foreground)); font-weight: 600; }
+.ib-broad-more { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 10px 0 calc(20px + var(--ib-broad-lead)); font-size: var(--ib-fs-12-5, 12.5px); color: var(--muted-foreground); user-select: none; }
+.ib-broad-more:hover { color: var(--foreground); }
+
+/* The one selection, travelling between the rows on the house pill spring (stiffness 260, damping ratio 0.725). The
+   transparent outline is what forced colours draw. */
+.ib-broad-pill { position: absolute; z-index: -1; inset: 0 0 auto; height: 32px; border-radius: 7px; background: var(--ib-sel); outline: 1px solid transparent; outline-offset: -1px; opacity: 0; }
+.ib-broad-pill[data-on] { opacity: 1; transition: transform 460ms linear(0, 0.057, 0.19, 0.353, 0.516, 0.662, 0.783, 0.876, 0.944, 0.989, 1.017, 1.031, 1.036, 1.036, 1.031, 1.026, 1.019, 1.014, 1.009, 1.005, 1), height 460ms ease-out; }
+
+.ib-broad-pane { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ib-broad-bar { flex: none; display: flex; align-items: center; gap: 14px; min-height: var(--ib-broad-bar); padding: 0 20px; border-bottom: 1px solid var(--ib-line); }
+.ib-broad-bar h2 { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ib-fs-14, 14px); font-weight: 600; }
+.ib-broad-facts { flex: 1 1 0; min-width: 0; display: flex; justify-content: flex-end; align-items: baseline; gap: 12px; white-space: nowrap; font-size: var(--ib-fs-12-5, 12.5px); color: var(--muted-foreground); }
+.ib-broad-facts > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ib-broad[data-phone] .ib-broad-bar { flex-wrap: wrap; gap: 4px 8px; padding: 8px 12px; }
+.ib-broad[data-phone] .ib-broad-bar h2 { flex: 1; white-space: normal; }
+.ib-broad[data-phone] .ib-broad-facts { flex-basis: 100%; justify-content: flex-start; }
+
+/* A change picked: its code comes in; the bar and the list stay still. Lines behind "N more" come in the same way. */
+.ib-broad-code, .ib-broad-row[data-late] { animation: ib-broad-fade 200ms ease-out, ib-broad-rise 240ms cubic-bezier(0.22, 1, 0.36, 1); }
+.ib-broad[data-phone] .ib-broad-pane { animation: ib-broad-fade 200ms ease-out, ib-broad-push 240ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes ib-broad-fade { from { opacity: 0; } }
+@keyframes ib-broad-rise { from { transform: translateY(6px); } }
+@keyframes ib-broad-push { from { transform: translateX(28px); } }
+@media (prefers-reduced-motion: reduce) {
+  .ib-broad-pill[data-on] { transition: none; }
+  .ib-broad-code, .ib-broad-row[data-late], .ib-broad[data-phone] .ib-broad-pane { animation: ib-broad-fade 200ms ease-out; }
+}

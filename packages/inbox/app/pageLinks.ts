@@ -11,6 +11,8 @@ export interface PageLinksOn {
   grid: boolean;
   scheduled: boolean;
   reviews: boolean;
+  /** Broad View (broad/BroadPage.tsx): not in code review only. */
+  broad: boolean;
   /** Spaces (spaces/spacesOn.ts): the hidden switch `spaces`. */
   spaces?: boolean;
 }
@@ -22,6 +24,7 @@ export function pageLinks(on: PageLinksOn, leave: (to: Route) => void) {
     onGrid: to('grid', on.grid),
     onScheduled: to('scheduled', on.scheduled),
     onPulls: to('reviews', on.reviews),
+    onBroad: to('broad', on.broad),
     onSpaces: to('spaces', on.spaces === true),
   };
 }

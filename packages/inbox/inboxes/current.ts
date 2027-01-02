@@ -83,7 +83,7 @@ export function inboxOfRow(row: Placeable): string {
   return here?.over.includes(row.moved ?? null) ? here.inbox : (row.inbox ?? INBOX_FIRST_ID);
 }
 
-const READS = /^(threads\/archived|decisions|decided|artifacts|search|activity|reviews|tidy|cards|reviews\/local(\/refs)?)$/;
+const READS = /^(threads\/archived|decisions|decided|artifacts|search|activity|reviews|tidy|cards|broad|reviews\/local(\/refs)?)$/;
 const NAMES_ITS_OWN = /(^|&)(inbox|thread|threads|coordinator)=/;
 const WRITES = /^(cards|cards\/seen|messages|scheduled|super|initiatives|tidy|board\/columns|drafts\/[^/]+|projects\/[^/]+\/(read|unread|resolve|tags))$/;
 const MAKES = /^(cards|messages|scheduled|super|later)$/;

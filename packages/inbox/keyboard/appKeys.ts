@@ -12,6 +12,8 @@ export interface AppKeyPages {
   pulls: boolean;
   /** The sidebar shows Drafts: G D has somewhere to go. */
   drafts: boolean;
+  /** The sidebar can show Broad View (not code review only): G W has somewhere to go. */
+  broad: boolean;
   /** New message is open already: C does not open it again. */
   composing: boolean;
 }
@@ -23,11 +25,12 @@ export function appKeyAllowed(event: KeyboardEvent, page: string, onTouchPhone =
 
 type Handler = { when: (event: KeyboardEvent) => boolean; handle: () => void };
 
-/** G P, G D and C: each only where its page or box exists, and C not while New message is open. */
-export function newPageKeys(pages: () => AppKeyPages, act: { goPulls: () => void; goDrafts: () => void; compose: () => void }): Record<'goPulls' | 'goDrafts' | 'compose', Handler> {
+/** G P, G D, G W and C: each only where its page or box exists, and C not while New message is open. */
+export function newPageKeys(pages: () => AppKeyPages, act: { goPulls: () => void; goDrafts: () => void; goBroad: () => void; compose: () => void }): Record<'goPulls' | 'goDrafts' | 'goBroad' | 'compose', Handler> {
   return {
     goPulls: { when: (event) => appKeyAllowed(event, pages().page) && pages().pulls, handle: act.goPulls },
     goDrafts: { when: (event) => appKeyAllowed(event, pages().page) && pages().drafts, handle: act.goDrafts },
+    goBroad: { when: (event) => appKeyAllowed(event, pages().page) && pages().broad, handle: act.goBroad },
     compose: { when: (event) => appKeyAllowed(event, pages().page) && !pages().composing, handle: act.compose },
   };
 }

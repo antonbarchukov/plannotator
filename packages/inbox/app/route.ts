@@ -14,9 +14,12 @@ import { reviewAtOf, type ReviewAt } from './reviewAt';
 import { viewScopeOf, type PullViewScope } from '../pulls/viewScope';
 import { routeIdWithoutLinkTail } from '@plannotator/core';
 import { spacesHashOfPath } from '../spaces/spacesPath';
+import { broadRouteOf, type BroadOpen } from '../broad/broadRoute';
 
 export interface Route {
-  page: 'inbox' | 'settings' | 'whats-new' | 'drafts' | 'tour' | 'board' | 'reviews' | 'prs' | 'artifacts' | 'scheduled' | 'grid' | 'accounts' | 'spaces';
+  page: 'inbox' | 'settings' | 'whats-new' | 'drafts' | 'tour' | 'board' | 'reviews' | 'prs' | 'artifacts' | 'scheduled' | 'grid' | 'broad' | 'accounts' | 'spaces';
+  /** Broad View (`#broad`, broad/broadRoute.ts): the change whose diff is open. */
+  broad?: BroadOpen | null;
   /** Spaces (`#spaces`, behind the hidden switch `spaces`): the local space open (`#spaces=pln_…`); absent: the list. */
   space?: string | null;
   /** Routines (`#routines`): the one open beside the list (`#routine=sch_…`, `#routine=new` for a new one). */
@@ -193,6 +196,7 @@ export function routeOf(fullHash: string): Route {
   if (params.has('accounts') && !params.get('thread')) return { page: 'accounts', project: null, thread: null };
   // Grid (approval "inbox-agent-grid"): `#grid`; with the switch off the page sends the address to the Inbox.
   if (params.has('grid') && !params.get('thread')) return { page: 'grid', project: null, thread: null };
+  if (params.has('broad') && !params.get('thread')) return { page: 'broad', project: null, thread: null, broad: broadRouteOf(params) };
   // Spaces (spaces/SpacesRoute.tsx): `#spaces`, `#spaces=pln_…`; with the switch off the page sends the address to the Inbox.
   if (params.has('spaces') && !params.get('thread')) return { page: 'spaces', project: null, thread: null, space: params.get('spaces') || null };
   // The Artifacts wall (the sidebar's Artifacts row). `#thread=…&artifacts` is a thread's own grid, below.

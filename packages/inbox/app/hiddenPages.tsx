@@ -1,11 +1,14 @@
 /**
  * The pages behind a switch, Grid (grid/GridPage.tsx) and Spaces (spaces/SpacesRoute.tsx): their switches and the page
- * the window draws for their route. Each sends its address to the Inbox while its switch is off.
+ * the window draws for their route. Each sends its address to the Inbox while its switch is off. And Broad View
+ * (broad/BroadPage.tsx), which has no switch.
  */
 import { useEffect, type ComponentProps } from 'react';
 import type { SettingsModel } from '../api';
 import { PanePart, usePartReady } from '../lazyParts';
 import { GridPart } from '../grid/gridPart';
+import { BroadPart } from '../broad/BroadNav';
+import { closeTo } from './focus';
 import { writeRoute } from './writeRoute';
 import { SpacesRoute } from '../spaces/SpacesRoute';
 import { spacesOnOf } from '../spaces/spacesOn';
@@ -35,8 +38,25 @@ export function GridRoute({ on, settingsKnown, phone, outbox, bulk, onOpen }: { 
   );
 }
 
+/** Broad View's page (its own chunk). On a phone a change's diff is a screen over the list; elsewhere it is beside it. */
+function BroadRoute({ open, phone, go, onOpenThread }: { open: Route['broad']; phone: boolean; go: (to: Route) => void; onOpenThread: (thread: string) => void }) {
+  if (!usePartReady(BroadPart, true)) return <section className="ib-dpage" aria-busy="true" />;
+  return (
+    <PanePart onFailed={BroadPart.retry} load={BroadPart.preload}>
+      <BroadPart.Part
+        open={open ?? null}
+        phone={phone}
+        onPick={(broad) => (phone ? go({ page: 'broad', project: null, thread: null, broad }) : writeRoute({ page: 'broad', project: null, thread: null, broad }, { replace: true }))}
+        onBack={() => closeTo({ page: 'broad', project: null, thread: null })}
+        onOpenThread={onOpenThread}
+      />
+    </PanePart>
+  );
+}
+
 export function HiddenPage({ route, settings, gridOn, phone, outbox, bulk, go }: { route: Route; settings: SettingsModel | null; gridOn: boolean; phone: boolean; outbox?: GridProps['outbox']; bulk?: GridProps['bulk']; go: (to: Route) => void }) {
   const openThread = (thread: string) => go({ page: 'inbox', project: null, thread });
   if (route.page === 'grid') return <GridRoute on={gridOn} settingsKnown={settings !== null} phone={phone} outbox={outbox} bulk={bulk} onOpen={openThread} />;
+  if (route.page === 'broad') return <BroadRoute open={route.broad} phone={phone} go={go} onOpenThread={openThread} />;
   return <SpacesRoute on={spacesShown(settings)} settingsKnown={settings !== null} id={route.space ?? null} onOpen={(space) => go({ page: 'spaces', project: null, thread: null, space })} onOpenThread={openThread} />;
 }

@@ -1258,6 +1258,7 @@ packages/inbox/sidebarStickyHeadings.test.tsx
 packages/inbox/grid/gridPage.test.tsx
 packages/inbox/grid/gridNotice.test.tsx
 packages/inbox/grid/gridPicks.test.tsx
+packages/inbox/broad/broadPage.test.tsx
 packages/inbox/listNudge.test.tsx
 packages/inbox/titleFilter.test.tsx
 packages/inbox/swarm/swarmCompose.test.tsx

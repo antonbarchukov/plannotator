@@ -99,6 +99,7 @@
 @import "../../packages/inbox/pulls/ship.css";
 @import "../../packages/inbox/grid/grid.css";
 @import "../../packages/inbox/grid/grid-motion.css";
+@import "../../packages/inbox/broad/broad.css";
 /* Swarm (packages/inbox/swarm/): its pieces, and the Swarm badge with its motion. */
 @import "../../packages/inbox/priorityView/priorityView.css";
 @import "../../packages/inbox/swarm/swarm.css";

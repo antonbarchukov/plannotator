@@ -21,6 +21,7 @@ export const SIDEBAR_ITEM_ICON: Record<Exclude<InboxSidebarItem, 'agents' | 'tag
   board: 'board',
   scheduled: 'scheduled',
   reviews: 'reviews',
+  broad: 'layers',
   artifacts: 'artifacts',
   drafts: 'doc',
   'copy-prompt': 'copy',
@@ -40,6 +41,8 @@ export interface SidebarFeatures {
   /** Routines (Settings → Capabilities): absent in a sidebar drawn without them. */
   scheduled?: boolean;
   reviews: boolean;
+  /** Broad View: false in a sidebar drawn without it. */
+  broad?: boolean;
   usage: boolean;
   /** Search and New message (absent in a sidebar drawn without them). */
   search?: boolean;
@@ -66,9 +69,9 @@ export interface SidebarFeatures {
 /**
  * What the full Inbox has and code review only does not draw (the owner's mock S4 and the round-1 notes, 2026-11-23:
  * the Inbox, Artifacts, Agents, Projects, Board and Routines rows, New message and the Connect agent pill, which read Copy prompt then). Starred, Tags
- * and Grid stay as they are.
+ * and Grid stay as they are. Broad View shows the agents and threads, so it goes with them.
  */
-export const FULL_INBOX_ITEMS: readonly InboxSidebarItem[] = ['inbox', 'artifacts', 'swarms', 'agents', 'projects', 'board', 'scheduled', 'new-message', 'copy-prompt'];
+export const FULL_INBOX_ITEMS: readonly InboxSidebarItem[] = ['inbox', 'artifacts', 'swarms', 'agents', 'projects', 'board', 'scheduled', 'broad', 'new-message', 'copy-prompt'];
 
 /**
  * What the window's Customize panel lists (App.tsx), from the switches the window knows: the capabilities that draw a
@@ -86,6 +89,7 @@ export function drawnSidebarItems(features: SidebarFeatures): ReadonlySet<InboxS
   if (features.grid !== true) off.add('grid');
   if (features.scheduled !== true) off.add('scheduled');
   if (!features.reviews) off.add('reviews');
+  if (features.broad === false) off.add('broad');
   if (!features.usage) off.add('usage');
   // A phone's sheet holds neither (approval "inbox-phone-sidebar-sheet"): both are in the list's header there.
   if (features.phone || features.search === false) off.add('search');

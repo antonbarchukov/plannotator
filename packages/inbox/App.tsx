@@ -114,7 +114,7 @@ import {
   stopSettle,
   type SettleSnapshot,
 } from './settle';
-import { ReviewWelcome, reviewWelcomeClear, useReviewOnly, useReviewWelcome } from './reviewOnly';
+import { ReviewWelcome, reviewOnlyOf, reviewWelcomeClear, useReviewOnly, useReviewWelcome } from './reviewOnly';
 import { plural, shortAgentName, tildePath } from './format';
 import { copyMarkdown, threadCopyCount, threadMarkdown } from './copyMarkdown';
 import { shellLine, type ConnectContext } from './harnesses';
@@ -3152,8 +3152,8 @@ function Inbox() {
   // Single keys, so none while typing or under a dialog (guards.ts), nor over the tour's replay, nor on a touch
   // phone, except `?`: a phone with a hardware keyboard still opens the map (design §5.4).
   const [mapOpen, setMapOpen] = useState(false);
-  /** What G P, G D and C need from later in the render: whether Reviews and Drafts show, and whether compose is up. */
-  const pagesRef = useRef({ pulls: false, drafts: false, composing: false });
+  /** What G P, G D, G W and C need from later in the render: whether Reviews, Drafts and Broad View show, and whether compose is up. */
+  const pagesRef = useRef({ pulls: false, drafts: false, broad: false, composing: false });
   /** What Shift+R runs: the refresh of the page on screen, set as the page is drawn; null where it has none. */
   const refreshRef = useRef<(() => void) | null>(null);
   const appKeyAllowed = (event: KeyboardEvent, onTouchPhone = false) => appKeyAllowedOn(event, routeRef.current.page, onTouchPhone);
@@ -3198,8 +3198,7 @@ function Inbox() {
           else focusSoon(['.ib-spage h1']);
         },
       },
-      // C (item 4): the sidebar pencil's New thread; focus goes back to where it was when it closes.
-      // G P, G D and C (keyboard/appKeys.ts has their gates).
+      // G P, G D, G W and C (the sidebar pencil's New thread; focus goes back where it was): their gates are in keyboard/appKeys.ts.
       ...newPageKeys(() => ({ page: routeRef.current.page, ...pagesRef.current }), {
         goPulls: () => {
           if (routeRef.current.page !== 'reviews') leave({ page: 'reviews', project: null, thread: null });
@@ -3209,6 +3208,7 @@ function Inbox() {
           if (routeRef.current.page !== 'drafts') leave({ page: 'drafts', project: null, thread: null });
           focusSoon(['[data-drafts-page] h1']);
         },
+        goBroad: () => (routeRef.current.page !== 'broad' && leave({ page: 'broad', project: null, thread: null }), focusSoon(['[data-broad-page] h1'])),
         compose: () => openCompose({}),
       }),
       // Shift+R (approval "inbox-refresh-key"): what the page's own refresh does (keyboard/appKeys.ts has its gate).
@@ -3767,7 +3767,7 @@ function Inbox() {
   // Pull requests (approval "inbox-code-review-direction", items 4 and 5): only with Code review on, read while the
   // page is open, and for the sidebar's count once at start and on focus.
   const pullsShown = codeReviewOn;
-  pagesRef.current = { pulls: pullsShown, drafts: (draftsHere?.length ?? 0) + repliesHere.length > 0, composing: compose !== null };
+  pagesRef.current = { pulls: pullsShown, drafts: (draftsHere?.length ?? 0) + repliesHere.length > 0, broad: !reviewOnlyOf(settings), composing: compose !== null };
   const onReviews = route.page === 'reviews' || !!route.reviews;
   const pulls = usePulls(onReviews && pullsShown, pullsShown, (route.reviews?.view ?? route.view) === 'others');
   // The Pull requests board's own list (everywhere, mine): read only while Reviews (its right pane, a phone's row), the
@@ -4999,7 +4999,7 @@ function Inbox() {
     main = <ReviewsOff phone={phone} onSettings={() => go({ page: 'settings', project: null, thread: null, section: 'capabilities' })} />;
   } else if (route.page === 'reviews') {
     main = <div className="ib-listcol" aria-busy="true" />;
-  } else if (route.page === 'grid' || route.page === 'spaces') {
+  } else if (route.page === 'grid' || route.page === 'broad' || route.page === 'spaces') {
     main = <HiddenPage route={route} settings={settings} gridOn={gridOn} phone={phone} outbox={outbox} bulk={bulk} go={go} />;
   } else if (route.page === 'scheduled') {
     main = <ScheduledRoute route={route} settings={settings} rows={windowRows} phone={phone} stacked={stack.thread} onToast={showToast} />;
@@ -5364,7 +5364,7 @@ function Inbox() {
             draftsCount={(draftsHere?.length ?? 0) + repliesHere.length}
             onDrafts={() => leave({ page: 'drafts', project: null, thread: null })}
             onArtifacts={() => leave({ page: 'artifacts', project: null, thread: null })}
-            {...pageLinks({ board: Boolean(boardEnabled), grid: gridOn, scheduled: scheduledOn, reviews: Boolean(pullsShown), spaces: spacesShown(settings) }, leave)}
+            {...pageLinks({ board: Boolean(boardEnabled), grid: gridOn, scheduled: scheduledOn, reviews: Boolean(pullsShown), broad: !reviewOnly, spaces: spacesShown(settings) }, leave)}
             pullsCount={pullsShown && pulls.reviews ? reviewsOnYou(pulls.reviews) : 0}
             // On the list it shows, Inbox (or a project) refreshes; with a thread open it closes it as before, and refreshes.
             onInbox={() => (route.page === 'inbox' && route.project === null && !route.machine && !route.agent && !route.tag ? void refreshInbox(null, route.thread !== null) : leave({ page: 'inbox', project: null, thread: null }))}

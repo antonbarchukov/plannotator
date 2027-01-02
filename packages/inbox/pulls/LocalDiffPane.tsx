@@ -7,11 +7,10 @@
  * "detached at <commit>"), its commits not on main and "uncommitted"; with nothing beyond the default branch, its body
  * says "Same as main.". No new keyboard shortcuts.
  */
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { buildGuideSnapshot } from '@plannotator/core/guide-format';
+import { useEffect, useId, useRef, useState } from 'react';
 import { inboxLocalFolderName, inboxLocalSameAsBase, inboxLocalWorkLabel, inboxReviewPatchSize, type InboxLocalDiffAnswer } from '@plannotator/core/inbox-types';
 import { formatCount, plural } from '@plannotator/core/inbox-format';
-import { GuideReaderPart, ReaderPart } from '../lazyParts';
+import { PatchFiles } from './PatchFiles';
 import { Icon } from '../icons';
 import { Tip } from '../components/Tip';
 import { PullPaneBack } from './PullLaunchpad';
@@ -20,11 +19,8 @@ import { usePhoneHeadFit } from '../headFit';
 import { useInboxTypeKey } from '../inboxFont';
 import type { LocalOpen } from './localRoute';
 
-const GuideReader = GuideReaderPart.Part;
 /** A phone's bar keeps the work's name at least this room (headFit.ts): `‹ Reviews` gives way to its chevron first. */
 const NAME_FLOOR_PX = 120;
-const NO_TICKS: boolean[] = [];
-const keepTicks = () => {};
 
 export interface LocalDiffPaneProps {
   open: LocalOpen;
@@ -52,18 +48,6 @@ export function LocalDiffPane({ open, projectName, phone, stacked, onClose }: Lo
   const label = diff ? inboxLocalWorkLabel(diff) : open.folder ? inboxLocalFolderName(open.folder) : (open.branch ?? 'Uncommitted changes');
   // Nothing beyond the default branch: its facts and "Same as main." in place of a diff.
   const same = !!diff && !diff.patch && inboxLocalSameAsBase(diff);
-  const snapshot = useMemo(
-    () =>
-      diff && diff.patch
-        ? buildGuideSnapshot({
-            guide: { title: inboxLocalWorkLabel(diff), intent: '', sections: [] },
-            reviewed: [],
-            review: { rawPatch: diff.patch, gitRef: diff.kind === 'branch' ? `${diff.base}...${diff.branch}` : diff.kind === 'folder' ? diff.base : 'HEAD', source: { kind: 'local', ...(diff.branch ? { branch: diff.branch } : {}) } },
-            exportedAt: new Date(0).toISOString(),
-          })
-        : null,
-    [diff],
-  );
   const size = diff?.patch ? inboxReviewPatchSize(diff.patch) : null;
   // A phone's bar is the work's name: `‹ Reviews` gives it the room, and a long name wraps to a second line.
   const bar = useRef<HTMLDivElement>(null);
@@ -111,15 +95,13 @@ export function LocalDiffPane({ open, projectName, phone, stacked, onClose }: Lo
             Reading the diff…
           </p>
         )}
-        {diff && !snapshot && (
+        {diff && !diff.patch && (
           <p className="ib-pr-empty" data-local-same={same ? '' : undefined}>
             {same ? `Same as ${diff.base}.` : 'No changes.'}
           </p>
         )}
-        {snapshot && diff && (
-          <ReaderPart diff={diff.patch}>
-            <GuideReader bare snapshot={snapshot} reviewed={NO_TICKS} onReviewedChange={keepTicks} chapterTicks={false} mode="files" />
-          </ReaderPart>
+        {diff?.patch && (
+          <PatchFiles patch={diff.patch} title={label} branch={diff.branch ?? null} gitRef={diff.kind === 'branch' ? `${diff.base}...${diff.branch}` : diff.kind === 'folder' ? (diff.base ?? 'HEAD') : 'HEAD'} />
         )}
       </div>
     </section>

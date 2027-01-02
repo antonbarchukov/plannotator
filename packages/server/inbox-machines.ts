@@ -553,6 +553,8 @@ async function noDrawing(peer: PeerLink, job: string, mermaid: boolean): Promise
  * the places its runtimes list for "Starts in" (read there, by that machine's Orca, Rex or git).
  */
 const FOLDERS_ROUTES = new Set(["launch/folders", "launch/clone", "launch/clone-check", "launch/places"]);
+/** Another machine's changes for Broad View (inbox-broad-view.ts): code, so its window's reads only, as the folders. */
+const BROAD_ROUTES = new Set(["broad", "broad/diff"]);
 /** A file a message names, read on another machine (approval "inbox-file-refs-open-viewer"): its view, its bytes. */
 const FILE_READ_ROUTE = /^open-in\//;
 /**
@@ -1373,9 +1375,9 @@ export function createInboxMachines(context: InboxMachinesContext) {
     if (req.method === "GET" || head) {
       const search = url.search;
       const headers = pick(req.headers, PASS_REQUEST);
-      // Another machine's folder names ("Another folder on <machine>…"): the owner's window only, and said so to it.
-      if (FOLDERS_ROUTES.has(route)) {
-        if (req.headers.get("sec-fetch-site") !== "same-origin") return json({ error: "Folders are listed in the Inbox window only.", code: "window_only" }, 403);
+      // Another machine's folder names ("Another folder on <machine>…") and its changes: the owner's window only, and said so to it.
+      if (FOLDERS_ROUTES.has(route) || BROAD_ROUTES.has(route)) {
+        if (req.headers.get("sec-fetch-site") !== "same-origin") return json({ error: BROAD_ROUTES.has(route) ? "Broad View is read in the Inbox window only." : "Folders are listed in the Inbox window only.", code: "window_only" }, 403);
         headers[MACHINE_WINDOW_HEADER] = "1";
       }
       // A file a message names: only the window's read gets here (`forwardedFileReadRefusal`), said so to that machine.

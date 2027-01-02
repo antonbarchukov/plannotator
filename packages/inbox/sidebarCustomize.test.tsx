@@ -228,7 +228,7 @@ test.skipIf(!hasDom)('the panel: Top and Bottom in the sidebar\'s order, a switc
   await act(async () => openSidebarCustomizer(null));
   const rows = (stack: string) => [...panel()!.querySelectorAll(`[data-sbc-zone="${stack}"] [data-sbc-row]`)].map((el) => el.getAttribute('data-sbc-row'));
   // Reviews is listed with Code review off, its switch off (sidebarShow.ts).
-  expect(rows('top')).toEqual(['search', 'new-message', 'inbox', 'drafts', 'board', 'artifacts', 'reviews']);
+  expect(rows('top')).toEqual(['search', 'new-message', 'inbox', 'drafts', 'board', 'artifacts', 'reviews', 'broad']);
   expect(rows('bottom')).toEqual(['copy-prompt', 'settings']);
   // The logo heads Top; the Settings row's buttons sit under Settings: they hide, they have no grip.
   expect(panel()!.querySelector('[data-sbc-fixed="logo"] .ib-sbc-grip')).toBeNull();

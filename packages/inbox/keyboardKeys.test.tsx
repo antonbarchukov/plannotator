@@ -303,14 +303,14 @@ test('Shift+E archives the row the keyboard is on, else the open thread by its f
 function AppKeys({ pages, calls }: { pages: AppKeyPages; calls: string[] }) {
   useShortcutScope({
     scope: inboxAppShortcuts,
-    handlers: newPageKeys(() => pages, { goPulls: () => calls.push('pulls'), goDrafts: () => calls.push('drafts'), compose: () => calls.push('compose') }),
+    handlers: newPageKeys(() => pages, { goPulls: () => calls.push('pulls'), goDrafts: () => calls.push('drafts'), goBroad: () => calls.push('broad'), compose: () => calls.push('compose') }),
   });
   return <input data-test-field="" />;
 }
 
-test.skipIf(!hasDom)('C opens New message and G P / G D go to their pages, only where they apply', () => {
+test.skipIf(!hasDom)('C opens New message and G P / G D / G W go to their pages, only where they apply', () => {
   const calls: string[] = [];
-  const pages: AppKeyPages = { page: 'inbox', pulls: true, drafts: true, composing: false };
+  const pages: AppKeyPages = { page: 'inbox', pulls: true, drafts: true, broad: true, composing: false };
   const el = mount(<AppKeys pages={pages} calls={calls} />);
   const key = (k: string, target: Element = document.body) => press(target, k, { code: `Key${k.toUpperCase()}` });
   key('c');
@@ -318,7 +318,9 @@ test.skipIf(!hasDom)('C opens New message and G P / G D go to their pages, only 
   key('p');
   key('g');
   key('d');
-  expect(calls).toEqual(['compose', 'pulls', 'drafts']);
+  key('g');
+  key('w');
+  expect(calls).toEqual(['compose', 'pulls', 'drafts', 'broad']);
   calls.length = 0;
   // Typing in a field: the letters are the field's.
   const field = el.querySelector<HTMLElement>('[data-test-field]')!;
@@ -328,13 +330,15 @@ test.skipIf(!hasDom)('C opens New message and G P / G D go to their pages, only 
   key('p', field);
   expect(calls).toEqual([]);
   act(() => field.blur());
-  // New message already open: C stands down. A hidden Pull requests or Drafts row: G P / G D stand down.
-  Object.assign(pages, { composing: true, pulls: false, drafts: false });
+  // New message already open: C stands down. A hidden Pull requests, Drafts or Broad View row: G P / G D / G W stand down.
+  Object.assign(pages, { composing: true, pulls: false, drafts: false, broad: false });
   key('c');
   key('g');
   key('p');
   key('g');
   key('d');
+  key('g');
+  key('w');
   expect(calls).toEqual([]);
   // On the tour, nothing.
   Object.assign(pages, { page: 'tour', composing: false, pulls: true, drafts: true });

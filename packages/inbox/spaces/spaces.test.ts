@@ -60,10 +60,10 @@ describe('the Spaces page address', () => {
   });
 
   test('the sidebar gets a Spaces row only while the switch is on', () => {
-    const off = pageLinks({ board: true, grid: false, scheduled: false, reviews: false }, () => {});
+    const off = pageLinks({ board: true, grid: false, scheduled: false, reviews: false, broad: false }, () => {});
     expect(off.onSpaces).toBeUndefined();
     const went: unknown[] = [];
-    pageLinks({ board: true, grid: false, scheduled: false, reviews: false, spaces: true }, (to) => went.push(to)).onSpaces!();
+    pageLinks({ board: true, grid: false, scheduled: false, reviews: false, broad: false, spaces: true }, (to) => went.push(to)).onSpaces!();
     expect(went).toEqual([{ page: 'spaces', project: null, thread: null }]);
   });
 });

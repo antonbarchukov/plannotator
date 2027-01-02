@@ -16,6 +16,7 @@ import { wallMarkFor } from './wallReturn';
 import { viewScopeHash } from '../pulls/viewScope';
 import { routedAway } from '../threadTab';
 import { onSpacesPath, spacesHashOfPath, spacesPathOf } from '../spaces/spacesPath';
+import { broadHashOf } from '../broad/broadRoute';
 
 /** The route's hash, `#thread=…` (empty for the list at rest). */
 export function hashOf(route: Route): string {
@@ -25,6 +26,7 @@ export function hashOf(route: Route): string {
   else if (route.page === 'drafts') hash = 'drafts';
   else if (route.page === 'accounts') hash = 'accounts';
   else if (route.page === 'grid') hash = 'grid';
+  else if (route.page === 'broad') hash = broadHashOf(route.broad);
   else if (route.page === 'spaces') hash = route.space ? `spaces=${encodeURIComponent(route.space)}` : 'spaces';
   else if (route.page === 'artifacts') hash = route.shelf ? `artifacts=${route.shelf}` : route.pinned ? 'artifacts=pinned' : 'artifacts';
   else if (route.page === 'scheduled') hash = route.scheduled ? `routine=${encodeURIComponent(route.scheduled)}${route.routineRuns ? '&runs' : ''}` : 'routines';

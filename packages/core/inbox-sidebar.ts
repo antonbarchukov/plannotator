@@ -56,6 +56,7 @@ export const INBOX_SIDEBAR_ITEMS = [
   { id: 'scheduled', label: 'Routines', place: 'stack', stack: 'top', hideable: true },
   { id: 'artifacts', label: 'Artifacts', place: 'stack', stack: 'top', hideable: true },
   { id: 'reviews', label: 'Reviews', place: 'stack', stack: 'top', hideable: true, capability: 'code_review' },
+  { id: 'broad', label: 'Broad View', place: 'stack', stack: 'top', hideable: true },
   { id: 'starred', label: 'Starred', place: 'middle', hideable: true },
   // Agents above Tags (the owner, 2026-12-01). A layout never holds the middle's order, so this moves them for everyone.
   // Swarms between Coordinators and Agents (the owner, 2026-12-19): drawn only while Swarm is on and a swarm's thread is in the list.

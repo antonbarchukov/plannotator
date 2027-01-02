@@ -56,6 +56,7 @@ export const MAP_COLUMNS: MapGroup[][] = [
         { keys: [app('goBoard')] },
         { keys: [app('goPulls')] },
         { keys: [app('goDrafts')] },
+        { keys: [app('goBroad')] },
         { keys: [app('goSettings')] },
         { keys: [app('toggleSidebar')] },
       ],

@@ -639,13 +639,14 @@ import { lastStartedReviewAgent, pullRiskAutoAgent, pullRiskAutoSettled, pullRis
 import { createPullAvatars, type PullAvatarOptions } from "./inbox-pull-avatars";
 import { pullMediaResponse, pullMediaSizesResponse } from "./inbox-pull-media";
 import { createProjectPictures, parseProjectLook, pictureSources, type ProjectPictureOptions } from "./inbox-project-pictures";
-import { INBOX_INITIATIVE_PEEK_THREADS, INBOX_PULL_OWNER_KEYS_MAX, inboxPullIsOpen, inboxPullItems, inboxPullSafeBranch, inboxPullStacks, inboxReviewLandingChanges, inboxReviewLinkOf, inboxReviewRows, inboxReviewStartOf, type InboxPullReason, type InboxReviewStart, inboxPullRepoKey } from "@plannotator/core/inbox-types";
+import { INBOX_INITIATIVE_PEEK_THREADS, INBOX_PULL_OWNER_KEYS_MAX, inboxBroadShaOk, inboxPullIsOpen, inboxPullItems, inboxPullSafeBranch, inboxPullStacks, inboxReviewLandingChanges, inboxReviewLinkOf, inboxReviewRows, inboxReviewStartOf, type InboxPullReason, type InboxReviewStart, inboxPullRepoKey } from "@plannotator/core/inbox-types";
 import { onceATurn, projectsIn, reviewRowsIn, rowsWithInbox } from "./inbox-several";
 import { createInboxPullStates, createInboxReviewIndex, readInboxReviewLink } from "./inbox-reviews";
 import { INBOX_PULL_ASKS, inboxPullRiskAutoOf, inboxPullRefOfKey, inboxPullUrlOfKey, isInboxPullAsk, type InboxPull, type InboxPullLink } from "@plannotator/core/inbox-types";
 import { inboxThreadPullsSummary, parseInboxThreadPullRef, type InboxThreadPull } from "@plannotator/core/inbox-types";
 import { readInboxReviewChanges } from "./inbox-review-changes";
 import { BranchDiffTooLarge, createInboxLocalWork, localBranchInPull } from "./inbox-local-work";
+import { createInboxBroadView } from "./inbox-broad-view";
 import { createInboxLocalReviews, localReviewCommentsRoute } from "./inbox-local-review";
 import { createInboxLocalRefs, localFolderFormOk } from "./inbox-local-refs";
 import { createInboxBranchService } from "./inbox-branch-service";
@@ -2499,6 +2500,8 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
     (!!lastReviewsRead && (localRepoUnread(lastReviewsRead, localFolderRepo(projectId)) || localBranchInPull(lastReviewsRead.listed.pulls, lastReviewsRead.projectsByRepo, store.canonicalProjectId(projectId), branch, head))) ||
     (branchReviewsOn() && branchService.reported(projectId, branch));
   const localWork = createInboxLocalWork({ runtime: gitRuntime, projects: () => localProjectsShown(localProjects(), localRepoOf, (repo) => pullHidden.hasRepo(repo)), skip: localSkip });
+  // Broad View (inbox-broad-view.ts): nothing of it runs until the page asks.
+  const broadView = createInboxBroadView({ runtime: gitRuntime, projects: localProjects });
   // The person's comments on that work in the review page, kept with no thread (inbox-local-review.ts).
   const localReviews = createInboxLocalReviews(dataDir);
   // Its + (inbox-local-refs.ts): any branch or worktree folder of a project, or a folder New message's folder opener
@@ -11647,6 +11650,35 @@ export async function startInboxServer(options: InboxServerOptions = {}): Promis
           return json({ serverSession, ...answer });
         } catch (cause) {
           // Past the cap: said, never a cut diff.
+          if (cause instanceof BranchDiffTooLarge) return json({ error: cause.message, code: "diff_too_large" }, 413);
+          return json({ error: cause instanceof Error ? cause.message : "The diff could not be read.", code: "git_failed" }, 500);
+        }
+      }
+      // Broad View (inbox-broad-view.ts): what changed in this computer's repositories, and a change's diff. Read only, for
+      // the person's window here or on a linked computer: never a phone, never a program without the window's mark.
+      if (path === "/api/inbox/broad" || path === "/api/inbox/broad/diff") {
+        if (req.method !== "GET") return json({ error: "Use GET." }, 405);
+        if (!isSameOriginOrNoOrigin(origin, req.headers.get("host") ?? "", req.headers.get("sec-fetch-site"))) {
+          return json({ error: "Cross-origin requests are not accepted.", code: "cross_origin" }, 403);
+        }
+        const door = fromDeviceDoor.get(req);
+        if (door ? door.platform !== MACHINE_PLATFORM || !door.window : req.headers.get("sec-fetch-site")?.trim().toLowerCase() !== "same-origin") {
+          return json({ error: "Broad View is read in the Inbox window only.", code: "window_only" }, 403);
+        }
+        if (path === "/api/inbox/broad") return json({ serverSession, ...(await broadView.list(projectsIn(store, shownInbox(url)))) });
+        const project = store.project(url.searchParams.get("project") ?? "");
+        const sha = url.searchParams.get("commit");
+        const folder = url.searchParams.get("folder");
+        if (!project || (sha !== null && (folder !== null || !inboxBroadShaOk(sha)))) return json({ error: "A project, and a commit, a worktree's folder or neither.", code: "validation_error" }, 400);
+        try {
+          const where = folder === null ? null : await localRefs.where(project, { folder, branch: null, base: null });
+          if (where && "refused" in where) return json({ error: where.refused, code: "validation_error" }, 400);
+          const patch = sha
+            ? await broadView.commit(project, sha)
+            : ((where?.folder ? await localRefs.diffIn(project, where.folder, "uncommitted", null) : await localWork.diff(project, null))?.patch ?? null);
+          if (patch === null) return json({ error: "This project's folder isn't a git repository on this computer.", code: "not_git" }, 404);
+          return json({ serverSession, patch });
+        } catch (cause) {
           if (cause instanceof BranchDiffTooLarge) return json({ error: cause.message, code: "diff_too_large" }, 413);
           return json({ error: cause instanceof Error ? cause.message : "The diff could not be read.", code: "git_failed" }, 500);
         }

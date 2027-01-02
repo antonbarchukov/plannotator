@@ -25,7 +25,7 @@ const COMBOS: InboxShortcutExtras[] = [false, true].flatMap((slashSearch) =>
  */
 function approvedBare(extras: InboxShortcutExtras): string[] {
   const core = ['E', 'Shift+E', 'Z', 'R', 'Shift+R', 'J', 'K', 'Shift+J', 'Shift+K', 'N', 'O', 'Shift+O', 'Q', 'F', 'H', 'C', 'C', '?', '[', ']', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
-  return [...core, ...(extras.slashSearch ? ['/'] : []), ...(extras.goTo ? ['G I', 'G B', 'G P', 'G D', 'G S'] : [])].sort();
+  return [...core, ...(extras.slashSearch ? ['/'] : []), ...(extras.goTo ? ['G I', 'G B', 'G P', 'G D', 'G W', 'G S'] : [])].sort();
 }
 
 function bareBindings(registry: ReturnType<typeof buildInboxShortcutRegistry>): string[] {

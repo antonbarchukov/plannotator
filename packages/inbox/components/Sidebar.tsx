@@ -56,14 +56,17 @@ import { inboxAppShortcuts } from '../shortcuts/app.shortcuts';
 import { ScheduledNav } from '../scheduled/ScheduledNav';
 import { SpacesNav } from '../spaces/SpacesNav';
 import { GridNav } from '../grid/GridNav';
+import { BroadNav } from '../broad/BroadNav';
 import { useStickyHeadings } from './stickyHeadings';
 
 export interface SidebarProps {
-  page: 'inbox' | 'settings' | 'whats-new' | 'drafts' | 'board' | 'reviews' | 'prs' | 'artifacts' | 'scheduled' | 'grid' | 'accounts' | 'spaces';
+  page: 'inbox' | 'settings' | 'whats-new' | 'drafts' | 'board' | 'reviews' | 'prs' | 'artifacts' | 'scheduled' | 'grid' | 'broad' | 'accounts' | 'spaces';
   /** Spaces (the hidden switch `spaces`, spaces/SpacesRoute.tsx): the row right under Inbox, as Spaces' sidebar has it. Absent: no row. */
   onSpaces?: () => void;
   /** Grid (approval "inbox-agent-grid"): the row under Inbox, only while Settings → Capabilities → Deprecated → Grid is on. */
   onGrid?: () => void;
+  /** Broad View (broad/BroadPage.tsx): what changed in every repository. Absent: no row. */
+  onBroad?: () => void;
   /**
    * Artifacts (approval "inbox-artifact-stars"): the row in the top group (before Reviews; Customize can hide it), drawn with `onArtifacts`, that opens
    * the Artifacts wall on All. No count.
@@ -498,6 +501,7 @@ export function Sidebar(props: SidebarProps) {
   const drawn = drawnSidebarItems({
     board: Boolean(props.onBoard),
     grid: Boolean(props.onGrid),
+    broad: Boolean(props.onBroad),
     scheduled: Boolean(props.onScheduled),
     reviews: Boolean(props.onPulls),
     usage: Boolean(props.onAccounts),
@@ -632,6 +636,8 @@ export function Sidebar(props: SidebarProps) {
         );
       case 'grid':
         return <GridNav on={props.page === 'grid'} onClick={pick(() => props.onGrid?.())} />;
+      case 'broad':
+        return <BroadNav on={props.page === 'broad'} onClick={pick(() => props.onBroad?.())} />;
       case 'scheduled':
         // Super threads on: their group (super/SuperSection.tsx, the routines in it) takes the Routines row's place.
         if (superOn) return <SuperSection rows={props.agentRows ?? NO_ROWS} pick={pick} phone={phone} toInbox={props.page !== 'inbox' ? props.onInbox : undefined} />;
