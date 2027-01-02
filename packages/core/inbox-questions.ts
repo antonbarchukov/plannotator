@@ -58,6 +58,7 @@ import {
   type ParsedQuestion,
   type QuestionChangeValue,
   questionLabelWithoutImage,
+  questionChoiceTier,
   questionChoiceWithoutRecommendedMarker,
   parseQuestionChoiceText,
   type QuestionAnswerField,
@@ -465,6 +466,12 @@ function storedChoices(record: Pick<InboxQuestionRecord, "parsed">): QuestionCho
     // answers to the label without it, which the card reads today.
     const unmarked = questionChoiceWithoutRecommendedMarker({ label: choice.label })?.label;
     if (unmarked && unmarked !== choice.label && !out.includes(unmarked)) out.push(unmarked);
+    // So does a label stored with its tier (`[S] Foo`), from before the parser read tiers: each name above without it
+    // (`[S] [Recommended] Foo` is `Foo` today).
+    for (const name of [choice.label, ...out]) {
+      const untiered = questionChoiceTier(name)?.label;
+      if (untiered && !out.includes(untiered)) out.push(untiered);
+    }
     return out;
   });
   const headOwners = new Map<string, Set<number>>();

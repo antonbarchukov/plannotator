@@ -17,7 +17,9 @@ import {
   type ParsedQuestion,
   type QuestionAnswer,
   type QuestionAnswerFile,
+  type QuestionChoice,
   type QuestionStatus,
+  type QuestionTier,
 } from '@plannotator/core/question-block';
 import { InlineMarkdown } from '../InlineMarkdown';
 import { QuestionContext } from './QuestionContext';
@@ -25,6 +27,7 @@ import { QuestionScenarios } from './QuestionScenarios';
 import { QuestionAssumptions } from './QuestionGoal';
 import { lookIsPicture, QuestionLooks } from './QuestionLooks';
 import { QuestionSeen, questionSeen, seenContext } from './QuestionSeen';
+import { QuestionTierBands } from './QuestionTierBands';
 import { PlanIcon } from '../inbox-thread/planIcons';
 import { QuestionBasedOn, QuestionDetailsFold, QuestionGroupCaption, QuestionRidesOn, QuestionWhyLine, questionRidesOn } from './QuestionGroups';
 import { questionPictureSteps, type QuestionPictureSet, QuestionChangeGroups, QuestionChoiceChange, QuestionWhere, questionChoiceHasChange, type QuestionChangeHost } from './QuestionChange';
@@ -88,6 +91,10 @@ import {
  * `unavailable`, every picture failed to load, or `pictureChoices={false}`)
  * the choices are the ordinary text rows. The recommended answer that is
  * none of the choices, and Other, stay text rows.
+ *
+ * Ranked choices (`choice.tier`) draw first, grouped in tier bands
+ * (QuestionTierBands.tsx); the unranked ones, the recommended row and Other
+ * follow as ordinary rows.
  */
 
 /** Pointer travel (px) above which a press on a choice row is a drag. */
@@ -1057,6 +1064,59 @@ export const QuestionBlock: React.FC<QuestionBlockProps> = ({
     );
   };
 
+  /** One choice as a text row: in the list, or in its tier's band. */
+  const choiceRow = (choice: QuestionChoice, choiceIndex: number) => {
+    const checked = selected.includes(choice.label);
+    const hasChange = !!choiceChanges?.[choiceIndex];
+    // A choice with a change of its own: the row and its change take the tint (hover, picked) as one.
+    const tint = cx('rounded-[7px] transition-colors', !readOnly && 'hover:bg-muted/45', checked && 'bg-primary/12 hover:bg-primary/12');
+    const row = (
+      <label
+        key={choice.label}
+        className={hasChange
+          ? cx('flex items-start gap-2.5 rounded-[7px] px-[9px] py-1.5', readOnly ? 'cursor-default' : 'cursor-pointer')
+          : cx(
+            'flex items-start gap-2.5 rounded-[7px] px-[9px] py-1.5 transition-colors',
+            readOnly ? 'cursor-default' : 'cursor-pointer hover:bg-muted/45',
+            checked && 'bg-primary/12 hover:bg-primary/12',
+          )}
+        data-question-option=""
+        onPointerDown={onRowPointerDown}
+        onClickCapture={(event) => onRowClick(event, choice.label)}
+      >
+        <input
+          type={inputType}
+          name={groupName}
+          checked={checked}
+          onChange={(e) => pick(choice.label, e.target.checked)}
+          className="mt-[3px] h-[15px] w-[15px] shrink-0 cursor-pointer accent-primary disabled:cursor-default"
+          data-question-control=""
+          disabled={readOnly}
+          aria-describedby={[hasChange ? choiceChangeId(choiceIndex) : null, describedByWhy(choice.label)].filter(Boolean).join(' ') || undefined}
+        />
+        <span className="min-w-0 flex-1 select-text text-[13.5px] leading-[1.45] text-foreground" dir="auto" data-question-part="choice">
+          <span className="font-[550]">{inline(choice.label)}</span>
+          {choice.image && pictureChoices && pictureHeldTitle(choice.image.src) !== null && <> {heldPlaceholder(choice.image.src, choice.image.alt === choice.label ? '' : choice.image.alt, choice.label)}</>}
+          {choice.description && (
+            <span className="text-muted-foreground" data-question-description={ledger ? '' : undefined}>
+              {ledger ? <span> — </span> : ' — '}{inline(choice.description)}
+            </span>
+          )}
+          {choice.recommended && choiceTag}
+        </span>
+      </label>
+    );
+    // A choice's own change (its version, its pictures, or today's words): under its row, outside its label.
+    const drawn = hasChange ? (
+      <div key={choice.label} className={tint} data-question-option-with-change="" data-question-option-checked={checked ? '' : undefined} onPointerDown={onRowPointerDown}>
+        {row}
+        {choiceChange(choiceIndex, 'row')}
+      </div>
+    ) : row;
+    // The agent's reasoning stays under the recommended row whichever row is picked.
+    return reasoning && choice.label === reasoningUnder ? <React.Fragment key={choice.label}>{drawn}{reasoning}</React.Fragment> : drawn;
+  };
+
   // The scenario table stays in the question's context (every other reader shows it there); the card draws it as its
   // own section instead, so it leaves the context drawn here.
   // Likewise Stopped / Holds up (rows under the question) and Details (its fold under "Based on").
@@ -1454,57 +1514,10 @@ export const QuestionBlock: React.FC<QuestionBlockProps> = ({
                   : {})}
               />
             ) : (
-              question.choices.map((choice, choiceIndex) => {
-                const checked = selected.includes(choice.label);
-                const hasChange = !!choiceChanges?.[choiceIndex];
-                // A choice with a change of its own: the row and its change take the tint (hover, picked) as one.
-                const tint = cx('rounded-[7px] transition-colors', !readOnly && 'hover:bg-muted/45', checked && 'bg-primary/12 hover:bg-primary/12');
-                const row = (
-                  <label
-                    key={choice.label}
-                    className={hasChange
-                      ? cx('flex items-start gap-2.5 rounded-[7px] px-[9px] py-1.5', readOnly ? 'cursor-default' : 'cursor-pointer')
-                      : cx(
-                        'flex items-start gap-2.5 rounded-[7px] px-[9px] py-1.5 transition-colors',
-                        readOnly ? 'cursor-default' : 'cursor-pointer hover:bg-muted/45',
-                        checked && 'bg-primary/12 hover:bg-primary/12',
-                      )}
-                    data-question-option=""
-                    onPointerDown={onRowPointerDown}
-                    onClickCapture={(event) => onRowClick(event, choice.label)}
-                  >
-                    <input
-                      type={inputType}
-                      name={groupName}
-                      checked={checked}
-                      onChange={(e) => pick(choice.label, e.target.checked)}
-                      className="mt-[3px] h-[15px] w-[15px] shrink-0 cursor-pointer accent-primary disabled:cursor-default"
-                      data-question-control=""
-                      disabled={readOnly}
-                      aria-describedby={[hasChange ? choiceChangeId(choiceIndex) : null, describedByWhy(choice.label)].filter(Boolean).join(' ') || undefined}
-                    />
-                    <span className="min-w-0 flex-1 select-text text-[13.5px] leading-[1.45] text-foreground" dir="auto" data-question-part="choice">
-                      <span className="font-[550]">{inline(choice.label)}</span>
-                      {choice.image && pictureChoices && pictureHeldTitle(choice.image.src) !== null && <> {heldPlaceholder(choice.image.src, choice.image.alt === choice.label ? '' : choice.image.alt, choice.label)}</>}
-                      {choice.description && (
-                        <span className="text-muted-foreground" data-question-description={ledger ? '' : undefined}>
-                          {ledger ? <span> — </span> : ' — '}{inline(choice.description)}
-                        </span>
-                      )}
-                      {choice.recommended && choiceTag}
-                    </span>
-                  </label>
-                );
-                // A choice's own change (its version, its pictures, or today's words): under its row, outside its label.
-                const drawn = hasChange ? (
-                  <div key={choice.label} className={tint} data-question-option-with-change="" data-question-option-checked={checked ? '' : undefined} onPointerDown={onRowPointerDown}>
-                    {row}
-                    {choiceChange(choiceIndex, 'row')}
-                  </div>
-                ) : row;
-                // The agent's reasoning stays under the recommended row whichever row is picked.
-                return reasoning && choice.label === reasoningUnder ? <React.Fragment key={choice.label}>{drawn}{reasoning}</React.Fragment> : drawn;
-              })
+              <>
+                {question.choices.some((c) => c.tier) && <QuestionTierBands choices={question.choices} renderRow={choiceRow} />}
+                {question.choices.map((choice, index) => (choice.tier ? null : choiceRow(choice, index)))}
+              </>
             )}
             {suggestionRow && (
               // The agent's recommended answer that is none of its choices:
@@ -1812,6 +1825,8 @@ export interface QuestionPictureTileChoice {
   description?: string | null;
   recommended?: boolean;
   image?: { alt: string; src: string } | null;
+  /** Written before the label: tiles have no bands. */
+  tier?: QuestionTier;
 }
 
 export interface QuestionPictureTilesProps {
@@ -1979,7 +1994,7 @@ export const QuestionPictureTiles: React.FC<QuestionPictureTilesProps> = ({
                   disabled={readOnly}
                 />
                 <span className="min-w-0 flex-1 select-text text-[13px] leading-[1.4] text-foreground" data-question-part="choice">
-                  <span className="font-[550]" data-question-tile-label="">{renderText(choice.label)}</span>
+                  <span className="font-[550]" data-question-tile-label="">{renderText(choice.tier ? `[${choice.tier}] ${choice.label}` : choice.label)}</span>
                   {choice.description && (
                     <span className="block text-muted-foreground" data-question-tile-description="">{renderText(choice.description)}</span>
                   )}

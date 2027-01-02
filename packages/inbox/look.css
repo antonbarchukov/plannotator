@@ -254,10 +254,12 @@
 
 /* A choice is a line of the card, its control before its words; it fills when pointed at and when picked. */
 .pn-inbox.pn-inbox .question-block [data-question-rows] { margin: 10px -10px 0; gap: 2px; }
-.pn-inbox.pn-inbox .question-block [data-question-rows] > :is(label, div) { border-radius: 6px; padding: 7px 10px; gap: 11px; background: none; }
-@media (hover: hover) { .pn-inbox.pn-inbox .question-block [data-question-rows] > label:hover { background: var(--look-step); } }
-.pn-inbox.pn-inbox .question-block :is([data-question-rows] > label:has(> input:checked), [data-question-scenario-on]) { background: var(--look-step-2); }
-.pn-inbox.pn-inbox .question-block [data-question-rows] > [data-question-reasoning] { padding: 0 10px 6px 37px; color: var(--look-mute); }
+.pn-inbox.pn-inbox .question-block :is([data-question-rows], [data-question-tier-rows]) > :is(label, div):where(:not([data-question-tiers])) { border-radius: 6px; padding: 7px 10px; gap: 11px; background: none; }
+@media (hover: hover) { .pn-inbox.pn-inbox .question-block :is([data-question-rows], [data-question-tier-rows]) > label:hover { background: var(--look-step); } }
+.pn-inbox.pn-inbox .question-block :is([data-question-rows] > label:has(> input:checked), [data-question-tier-rows] > label:has(> input:checked), [data-question-scenario-on]) { background: var(--look-step-2); }
+.pn-inbox.pn-inbox .question-block :is([data-question-rows], [data-question-tier-rows]) > [data-question-reasoning] { padding: 0 10px 6px 37px; color: var(--look-mute); }
+/* Tier bands have an edge of their own: it stands on the card's text column, where a bare row's fill reaches past it. */
+.pn-inbox.pn-inbox .question-block [data-question-rows] > [data-question-tiers] { margin: 0 10px 4px; }
 .pn-inbox.pn-inbox .question-block [data-question-tile] { border-color: transparent; background: var(--look-step); box-shadow: none; border-radius: 8px; }
 @media (hover: hover) { .pn-inbox.pn-inbox .question-block [data-question-tile]:hover { background: var(--look-step-2); } }
 .pn-inbox.pn-inbox .question-block [data-question-tile][data-question-tile]:has(input:checked) { background: var(--look-step-2); box-shadow: 0 0 0 1.5px var(--foreground); }
@@ -347,7 +349,7 @@
 /* A sent answer: its word in green, the chosen line and its tick as plain ink. */
 .pn-inbox.pn-inbox [data-question-answered] > [data-question-status-line] > [data-question-status-word] { color: var(--look-done); }
 .pn-inbox.pn-inbox [data-question-answered] > [data-question-said],
-.pn-inbox.pn-inbox [data-question-answered] [data-question-rows] > label > [data-question-control]:checked ~ [data-question-part="choice"] > span:first-child,
+.pn-inbox.pn-inbox [data-question-answered] :is([data-question-rows], [data-question-tier-rows]) > label > [data-question-control]:checked ~ [data-question-part="choice"] > span:first-child,
 .pn-inbox.pn-inbox [data-question-answered] [data-question-option-checked] [data-question-part="choice"] > span:first-child,
 .pn-inbox.pn-inbox [data-question-answered] [data-question-tile]:has(input:checked) [data-question-tile-label],
 .pn-inbox.pn-inbox [data-question-answered] textarea:disabled:not([data-question-note-label] + div textarea),

@@ -135,6 +135,13 @@
  *   so an answer stored against it still matches), the answer is the label,
  *   and the rest is the choice's description. A choice with no words but the
  *   image takes its alt text as its label.
+ * - Tiers: a choice whose label starts with one bracketed capital of a tier
+ *   list and a space (`- [ ] [S] Foo`: S, A, B, C, D or F) is ranked
+ *   (`choice.tier`), and the card groups its choices by tier. The token
+ *   leaves the label; `[S] Foo` stays an alias, so a recommendation or an
+ *   answer may quote either. A link (`[S](url)`), another word or a lower
+ *   case letter is label text. A label that would then twin another choice's
+ *   keeps its token and has no tier.
  * - Scenario table (`question-scenarios.ts`): one markdown table at the
  *   block's own indent whose first column names a situation and whose every
  *   other header names a different choice (matched as `Recommended:` matches
@@ -179,6 +186,10 @@ export const isQuestionDirectiveKind = (kind: string | undefined | null): kind i
 /** How a question is answered. */
 export type QuestionKind = 'single' | 'multi' | 'text';
 
+/** The tiers a choice may be ranked in (`[S] Foo`), best first: the order the card draws them. */
+export const QUESTION_TIERS = ['S', 'A', 'B', 'C', 'D', 'F'] as const;
+export type QuestionTier = (typeof QUESTION_TIERS)[number];
+
 export interface QuestionChoice {
   /** Label as written (inline markdown). The export and answers quote it. */
   label: string;
@@ -194,6 +205,8 @@ export interface QuestionChoice {
    *  by a recommended marker in this choice's label (`Foo (Recommended)`;
    *  see `questionChoiceWithoutRecommendedMarker`). */
   recommended: boolean;
+  /** The tier written before the label (`[S] Foo`, see `questionChoiceTier`). Absent when unranked. */
+  tier?: QuestionTier;
   /** A picture choice: the choice's first markdown image. The picture picks
    *  the choice; the answer is still the label. Absent otherwise. */
   image?: QuestionChoiceImage;
@@ -805,19 +818,19 @@ const matchRecommendation = (
   plainBullets = false,
 ): number[] => {
   const match = (candidate: string): number => {
+    // A choice's own label before another's older or shorter name: `Recommended: Foo` names `Foo`, not a
+    // `Foo (Recommended)` before it.
+    const named = (is: (name: string) => boolean): number => {
+      const own = choices.findIndex((c, i) => is(c.label) || is(raws[i] ?? ''));
+      return own !== -1 ? own : choices.findIndex((_, i) => (names[i] ?? []).some(is));
+    };
     // The choice written exactly so first: `Recommended: Yes!` names `Yes!`, not a `Yes` before it.
     const written = candidate.trim();
     if (!written) return -1;
-    const exact = choices.findIndex((c, i) => c.label === written || raws[i]?.trim() === written || (names[i] ?? []).includes(written));
+    const exact = named((name) => name === written);
     if (exact !== -1) return exact;
     const target = normalizeQuestionText(candidate);
-    if (!target) return -1;
-    return choices.findIndex(
-      (c, i) =>
-        normalizeQuestionText(c.label) === target
-        || normalizeQuestionText(raws[i]) === target
-        || (names[i] ?? []).some((name) => normalizeQuestionText(name) === target),
-    );
+    return target ? named((name) => normalizeQuestionText(name) === target) : -1;
   };
   const whole = match(text);
   if (whole !== -1) return [whole];
@@ -1285,11 +1298,12 @@ const DESC_REC_MARKER_RE = /^[*_]{0,2}(?:[([]\s*recommended\s*[)\]][*_]{0,2}\s*(
  * and description with the marker taken out. Null when the choice carries
  * none, or taking it out would leave no label. Only the bracketed word
  * `recommended` is a marker: "Use the recommended defaults", "(not
- * recommended)" and "(recommended by the vendor)" are not. `parseQuestionBlock`
+ * recommended)" and "(recommended by the vendor)" are not. A tier before the
+ * marker stays (`[S] [Recommended] Foo` is `[S] Foo`). `parseQuestionBlock`
  * reads it (as the recommendation only when the block has no `Recommended:`
  * line); the Plannotator Inbox reads a stored label through it.
  */
-export const questionChoiceWithoutRecommendedMarker = (
+const stripRecommendedMarker = (
   choice: { label: string; description?: string | null },
 ): { label: string; description?: string } | null => {
   const inLabel = choice.label.match(LABEL_REC_MARKER_RE);
@@ -1318,6 +1332,50 @@ export const questionChoiceWithoutRecommendedMarker = (
     return { label: choice.label, ...(description ? { description } : {}) };
   }
   return null;
+};
+
+export const questionChoiceWithoutRecommendedMarker = (
+  choice: { label: string; description?: string | null },
+): { label: string; description?: string } | null => {
+  const tiered = questionChoiceTier(choice.label);
+  if (tiered) {
+    const plain = stripRecommendedMarker({ ...choice, label: tiered.label });
+    return plain && { ...plain, label: tieredLabel(tiered.tier, plain.label) };
+  }
+  return stripRecommendedMarker(choice);
+};
+
+const TIER_LABEL_RE = new RegExp(`^\\[([${QUESTION_TIERS.join('')}])\\]\\s+(\\S[\\s\\S]*)$`);
+
+/** The tier a label starts with and the label without it (`[S] Foo`), or null
+ *  when it has none. `parseQuestionBlock` reads it; the Plannotator Inbox reads
+ *  a label stored before tiers were read through it. */
+export const questionChoiceTier = (label: string): { tier: QuestionTier; label: string } | null => {
+  const m = label.match(TIER_LABEL_RE);
+  return m ? { tier: m[1] as QuestionTier, label: m[2]! } : null;
+};
+
+/** A label as it reads with its tier written before it. */
+const tieredLabel = (tier: QuestionTier, label: string): string => `[${tier}] ${label}`;
+
+/** Every choice that starts with a tier is ranked, unless two choices would
+ *  share a label without their tiers and recommended markers (those keep
+ *  their labels as written). Read from the labels alone, never from a picture
+ *  or a description: those differ with the parse options (a choice's `After:`
+ *  picture), and the Inbox's record and its card must read one label. */
+const withTiers = (choices: QuestionChoice[]): QuestionChoice[] => {
+  const read = choices.map((c) => questionChoiceTier(c.label));
+  const bare = choices.map((c, i) => {
+    const label = read[i]?.label ?? c.label;
+    return normalizeQuestionText(questionChoiceWithoutRecommendedMarker({ label })?.label ?? label);
+  });
+  const owners = new Map<string, number>();
+  for (const name of bare) owners.set(name, (owners.get(name) ?? 0) + 1);
+  return choices.map((c, i) => {
+    const tiered = read[i];
+    if (!tiered || owners.get(bare[i]!)! > 1) return c;
+    return { ...c, ...tiered, aliases: [...new Set([...(c.aliases ?? []), c.label])] };
+  });
 };
 
 /** A label with the first markdown image written in it taken out (spacing
@@ -2054,6 +2112,7 @@ const parseQuestionBlockWith = (
   if (choices.some((c) => c.label.includes('![') || c.description?.includes('!['))) {
     choices.splice(0, choices.length, ...withPictureChoices(choices));
   }
+  if (choices.some((c) => questionChoiceTier(c.label))) choices.splice(0, choices.length, ...withTiers(choices));
   for (const index of recommendationWrapIndices) dropContext.add(index);
   // The change: present when the card draws a place (the block's or a
   // choice's). `Source:` leaves the context only when it shows with the place
@@ -2100,7 +2159,10 @@ const parseQuestionBlockWith = (
     const next = marked[i]!;
     const twin = choices.some((o, j) => j !== i && normalizeQuestionText(o.label) === normalizeQuestionText(next.label));
     if (twin) return;
-    const aliases = next.label === c.label ? c.aliases : [...new Set([...(c.aliases ?? []), c.label])];
+    // A ranked one also answers to its tier and plain label, which builds before tiers read as its label.
+    const aliases = next.label === c.label
+      ? c.aliases
+      : [...new Set([...(c.aliases ?? []), c.label, ...(c.tier ? [tieredLabel(c.tier, next.label)] : [])])];
     const { description: _d, aliases: _a, ...rest } = c;
     choices[i] = {
       ...rest,
@@ -2124,7 +2186,12 @@ const parseQuestionBlockWith = (
     let hits: number[] = [];
     if (kind !== 'text') {
       // A label written with a marker is named by its label without it too.
-      const names = choices.map((_, i) => [...(choiceNames[i] ?? []), ...(marked[i] ? [marked[i]!.label] : [])]);
+      // A ranked choice is named with its tier or without it.
+      const names = choices.map((c, i) => {
+        const unmarked = marked[i] ? [marked[i]!.label] : [];
+        const tier = c.tier;
+        return [...(choiceNames[i] ?? []), ...unmarked, ...(tier ? [c.label, ...unmarked].map((label) => tieredLabel(tier, label)) : [])];
+      });
       hits = matchRecommendation(recommendation, raws, choices, kind === 'multi', names, choicesArePlainBullets);
       if (hits.length === 0 && wrapped !== recommendation) {
         hits = matchRecommendation(wrapped, raws, choices, kind === 'multi', names, choicesArePlainBullets);
