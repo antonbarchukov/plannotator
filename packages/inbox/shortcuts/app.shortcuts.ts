@@ -7,7 +7,7 @@ import { INBOX_SHORTCUT_EXTRAS, type InboxShortcutExtras } from './extras';
  * `?` is matched by its character (`event.key`), so it is Shift+/ on a US
  * keyboard and Shift+, on a French one.
  */
-export type InboxAppAction = 'openMap' | 'goInbox' | 'goBoard' | 'goPulls' | 'goDrafts' | 'goBroad' | 'goSettings' | 'compose' | 'harnessFeedback' | 'refresh' | 'toggleSidebar' | 'leavePage';
+export type InboxAppAction = 'openMap' | 'goInbox' | 'goBoard' | 'goPulls' | 'goDrafts' | 'goSettings' | 'openPageRow' | 'compose' | 'harnessFeedback' | 'refresh' | 'toggleSidebar' | 'leavePage';
 
 export function buildInboxAppShortcuts(extras: InboxShortcutExtras = INBOX_SHORTCUT_EXTRAS) {
   const goTo: Partial<Record<InboxAppAction, ShortcutDefinition>> = extras.goTo
@@ -17,8 +17,6 @@ export function buildInboxAppShortcuts(extras: InboxShortcutExtras = INBOX_SHORT
         // G P and G D (approval "inbox-keyboard-keys-2026-11-07", item 5): each only while its sidebar row shows.
         goPulls: { description: 'Go to Reviews (pull requests)', bindings: ['G P'], section: 'Everywhere', hint: 'When Code review is on.', preventDefault: true, displayOrder: 3.1 },
         goDrafts: { description: 'Go to Drafts', bindings: ['G D'], section: 'Everywhere', hint: 'When you have drafts.', preventDefault: true, displayOrder: 3.2 },
-        // W, "what changed": no key of the Inbox's or a review's is W (G V would share the review's Viewed).
-        goBroad: { description: 'Go to Broad View', bindings: ['G W'], section: 'Everywhere', hint: 'What changed in every repository.', preventDefault: true, displayOrder: 3.3 },
         goSettings: { description: 'Go to Settings', bindings: ['G S'], section: 'Everywhere', preventDefault: true, displayOrder: 4 },
       }
     : {};
@@ -36,6 +34,14 @@ export function buildInboxAppShortcuts(extras: InboxShortcutExtras = INBOX_SHORT
         displayOrder: 1,
       },
       ...goTo,
+      openPageRow: {
+        description: 'Open a page in the sidebar',
+        bindings: ['Mod+1', 'Mod+2', 'Mod+3', 'Mod+4', 'Mod+5', 'Mod+6', 'Mod+7', 'Mod+8', 'Mod+9'],
+        section: 'Everywhere',
+        hint: 'Counted from the top. Point at a row to see its number.',
+        preventDefault: true,
+        displayOrder: 4.1,
+      },
       compose: {
         // App.tsx: the sidebar pencil's path (approval "inbox-keyboard-keys-2026-11-07", item 4; Gmail's and Linear's C).
         description: 'New thread',

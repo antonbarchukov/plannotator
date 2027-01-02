@@ -2,7 +2,8 @@
  * The gates of the Inbox-wide keys added by approval "inbox-keyboard-keys-2026-11-07" and Shift+R's (approval
  * "inbox-refresh-key"; App.tsx runs them in its app scope), and what Shift+E archives. Kept apart from App so a test can drive them through the shortcut runtime.
  */
-import { bareKeyAllowed } from '../shortcuts/guards';
+import { getShortcutDigit } from '@plannotator/ui/shortcuts';
+import { bareKeyAllowed, inOverlay, isComposingKey, isRepeatKey, keyTarget, modalOpen } from '../shortcuts/guards';
 
 /** What the gates read, at the moment of the key. */
 export interface AppKeyPages {
@@ -12,8 +13,6 @@ export interface AppKeyPages {
   pulls: boolean;
   /** The sidebar shows Drafts: G D has somewhere to go. */
   drafts: boolean;
-  /** The sidebar can show Broad View (not code review only): G W has somewhere to go. */
-  broad: boolean;
   /** New message is open already: C does not open it again. */
   composing: boolean;
 }
@@ -25,13 +24,32 @@ export function appKeyAllowed(event: KeyboardEvent, page: string, onTouchPhone =
 
 type Handler = { when: (event: KeyboardEvent) => boolean; handle: () => void };
 
-/** G P, G D, G W and C: each only where its page or box exists, and C not while New message is open. */
-export function newPageKeys(pages: () => AppKeyPages, act: { goPulls: () => void; goDrafts: () => void; goBroad: () => void; compose: () => void }): Record<'goPulls' | 'goDrafts' | 'goBroad' | 'compose', Handler> {
+/** G P, G D and C: each only where its page or box exists, and C not while New message is open. */
+export function newPageKeys(pages: () => AppKeyPages, act: { goPulls: () => void; goDrafts: () => void; compose: () => void }): Record<'goPulls' | 'goDrafts' | 'compose', Handler> {
   return {
     goPulls: { when: (event) => appKeyAllowed(event, pages().page) && pages().pulls, handle: act.goPulls },
     goDrafts: { when: (event) => appKeyAllowed(event, pages().page) && pages().drafts, handle: act.goDrafts },
-    goBroad: { when: (event) => appKeyAllowed(event, pages().page) && pages().broad, handle: act.goBroad },
     compose: { when: (event) => appKeyAllowed(event, pages().page) && !pages().composing, handle: act.compose },
+  };
+}
+
+/**
+ * ⌘1–⌘9: the sidebar's page rows, counted as they are on screen (Customize's order; sidebarTop.css numbers the same
+ * rows). A chord, so it works while typing too. A number with no row is left to the browser, which has its tabs there.
+ * It is the row's own click, but for Inbox on the list it shows, where a click refreshes. Then `focus` the page opened.
+ */
+export function pageRowKey(page: () => string, focus: { list: () => void; page: () => void }): Record<'openPageRow', { when: (event: KeyboardEvent) => boolean; handle: (event: KeyboardEvent) => void }> {
+  const rowOf = (event: KeyboardEvent) => document.querySelectorAll<HTMLElement>('.ib-side [data-page-row] .ib-nav')[(getShortcutDigit(event) ?? 0) - 1];
+  return {
+    openPageRow: {
+      when: (event) => !event.defaultPrevented && !isRepeatKey(event) && !isComposingKey(event) && page() !== 'tour' && !modalOpen() && !inOverlay(keyTarget(event)) && rowOf(event) !== undefined,
+      handle: (event) => {
+        const row = rowOf(event)!;
+        if (row.dataset.refreshes === undefined) row.click();
+        if (row.dataset.inboxNav !== undefined) focus.list();
+        else focus.page();
+      },
+    },
   };
 }
 

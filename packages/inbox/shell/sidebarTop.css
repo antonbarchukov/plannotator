@@ -14,3 +14,13 @@
 .pn-inbox .ib-head-act svg.ib-ic { width: 16px; height: 16px; }
 /* Peeking, the list header's own pair is showing (the sidebar is closed): the panel's would be a second. */
 .pn-inbox .ib-peek .ib-head-acts { visibility: hidden; }
+
+/* A page row's key, ⌘ and its number, at its end while pointed at, in its count's place. The counter runs over the rows
+   ⌘1–⌘9 count (keyboard/appKeys.ts `pageRowKey`); a phone sets no `--ib-page-key`, so draws none. */
+.ib-side { counter-reset: ib-page; }
+.ib-side [data-page-row] .ib-nav { counter-increment: ib-page; }
+@media (hover: hover) {
+  .ib-side [data-page-row] .ib-nav:hover::after { content: var(--ib-page-key) counter(ib-page) / ""; margin-left: auto; font-size: var(--ib-fs-12-5, 12.5px); font-weight: 400; color: var(--muted-foreground); animation: ib-page-key 200ms ease-out; }
+  .ib-side[style*="--ib-page-key"] [data-page-row] .ib-nav:hover .ib-n { display: none; }
+}
+@keyframes ib-page-key { from { opacity: 0; } }

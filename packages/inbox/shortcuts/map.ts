@@ -27,7 +27,7 @@ export interface MapGroup {
   review?: true;
 }
 
-const app = (action: string): Ref => ({ scope: inboxAppShortcuts, action });
+const app = (action: string, only?: number): Ref => ({ scope: inboxAppShortcuts, action, only });
 const list = (action: string): Ref => ({ scope: inboxListShortcuts, action });
 const thread = (action: string): Ref => ({ scope: inboxThreadShortcuts, action });
 const file = (action: string, only?: number): Ref => ({ scope: inboxFileViewerShortcuts, action, only });
@@ -56,8 +56,8 @@ export const MAP_COLUMNS: MapGroup[][] = [
         { keys: [app('goBoard')] },
         { keys: [app('goPulls')] },
         { keys: [app('goDrafts')] },
-        { keys: [app('goBroad')] },
         { keys: [app('goSettings')] },
+        { keys: [app('openPageRow', 0), app('openPageRow', 8)], also: [app('openPageRow')], range: true },
         { keys: [app('toggleSidebar')] },
       ],
     },

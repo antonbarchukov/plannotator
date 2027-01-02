@@ -29,14 +29,13 @@ export type Focus =
   | 'board-heading'
   | 'reviews-heading'
   | 'drafts-heading'
-  | 'broad-heading'
   | 'artifacts-heading'
   | 'artifacts-button'
   | 'compose-field'
   | 'feedback-field'
   | 'snooze-menu';
 
-type BasePage = 'inbox' | 'board' | 'reviews' | 'drafts' | 'broad';
+type BasePage = 'inbox' | 'board' | 'reviews' | 'drafts';
 
 export type FileFrame = 'none' | 'side' | 'full';
 
@@ -86,7 +85,6 @@ export type ModelKey =
   | 'G S'
   | 'G P'
   | 'G D'
-  | 'G W'
   | 'Shift+O'
   | 'H'
   | 'C'
@@ -97,10 +95,10 @@ export type ModelKey =
   | 'singleKeysOff'
   | 'singleKeysOn';
 
-export const MODEL_KEYS: readonly ModelKey[] = ['Escape', 'ArrowDown', 'Enter', 'R', 'O', 'F', 'J', 'Shift+J', 'N', 'Shift+O', 'H', 'C', '?', '/', 'G I', 'G B', 'G S', 'G P', 'G D', 'G W', 'Mod+K', 'Mod+Shift+;', 'Mod+Enter', 'type', 'singleKeysOff', 'singleKeysOn'];
+export const MODEL_KEYS: readonly ModelKey[] = ['Escape', 'ArrowDown', 'Enter', 'R', 'O', 'F', 'J', 'Shift+J', 'N', 'Shift+O', 'H', 'C', '?', '/', 'G I', 'G B', 'G S', 'G P', 'G D', 'Mod+K', 'Mod+Shift+;', 'Mod+Enter', 'type', 'singleKeysOff', 'singleKeysOn'];
 
 /** The single keys (Single-key shortcuts turns them off): every model key that is one plain key or a sequence of them. */
-export const MODEL_BARE_KEYS: readonly ModelKey[] = ['R', 'O', 'F', 'J', 'Shift+J', 'N', 'Shift+O', 'H', 'C', '?', '/', 'G I', 'G B', 'G S', 'G P', 'G D', 'G W'];
+export const MODEL_BARE_KEYS: readonly ModelKey[] = ['R', 'O', 'F', 'J', 'Shift+J', 'N', 'Shift+O', 'H', 'C', '?', '/', 'G I', 'G B', 'G S', 'G P', 'G D'];
 
 export const START: KeyState = {
   page: 'inbox',
@@ -122,7 +120,7 @@ export const START: KeyState = {
 const TEXT_FIELDS: ReadonlySet<Focus> = new Set(['reply-field', 'search-field', 'settings-field', 'compose-field', 'feedback-field']);
 
 /** A base page's heading: where G puts focus, and where Escape out of Settings lands. */
-const HEADING: Record<Exclude<BasePage, 'inbox'>, Focus> = { board: 'board-heading', reviews: 'reviews-heading', drafts: 'drafts-heading', broad: 'broad-heading' };
+const HEADING: Record<Exclude<BasePage, 'inbox'>, Focus> = { board: 'board-heading', reviews: 'reviews-heading', drafts: 'drafts-heading' };
 
 /** Whether focus is a place to type: single keys are text there. */
 export function typing(state: KeyState): boolean {
@@ -207,9 +205,8 @@ export function press(state: KeyState, key: ModelKey): KeyState {
       return { ...state, page: 'inbox', thread: false, artifacts: false, file: 'none', fullFrom: null, fileReturn: null, box: false, settingsReturn: null, focus: 'row' };
     case 'G B':
     case 'G P':
-    case 'G D':
-    case 'G W': {
-      const page = key === 'G B' ? 'board' : key === 'G P' ? 'reviews' : key === 'G W' ? 'broad' : 'drafts';
+    case 'G D': {
+      const page = key === 'G B' ? 'board' : key === 'G P' ? 'reviews' : 'drafts';
       return { ...state, page, thread: false, artifacts: false, file: 'none', fullFrom: null, fileReturn: null, box: false, settingsReturn: null, focus: HEADING[page] };
     }
     case 'G S':

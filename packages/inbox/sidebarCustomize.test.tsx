@@ -28,6 +28,7 @@ const { hearSidebarEvent, openSidebarCustomizer, resetSidebarLayoutForTests, SID
 const { INBOX_SIDEBAR_DEFAULT } = await import('@plannotator/core/inbox-sidebar');
 const { setStorageBackend, resetStorageBackend } = await import('@plannotator/ui/utils/storage');
 const { setInboxAgents } = await import('./agentsList');
+const { pageRowKey } = await import('./keyboard/appKeys');
 const { resetCoordinatorsForTest, setCoordinatorsForTest } = await import('./coordinator/coordinatorStore');
 
 const stored = new Map<string, string>();
@@ -340,6 +341,30 @@ test.skipIf(!hasDom)('the server switches the Connect agent pill off (event: sid
   await click(sw);
   expect(document.querySelector('[data-connect-prompt]')).not.toBeNull();
   expect(saves.at(-1)).toEqual(INBOX_SIDEBAR_DEFAULT);
+});
+
+test.skipIf(!hasDom)('⌘1–⌘9 open the page rows as the person ordered them; a number with no row is the browser’s', async () => {
+  const went: string[] = [];
+  const to = (name: string) => () => void went.push(name);
+  let page = 'inbox';
+  draw({ onInbox: to('inbox'), onBoard: to('board'), onBroad: to('broad'), onArtifacts: to('artifacts'), onDrafts: to('drafts'), onSettings: to('settings'), draftsCount: 0 });
+  await act(async () => hearSidebarEvent({ ...INBOX_SIDEBAR_DEFAULT, top: ['broad', ...INBOX_SIDEBAR_DEFAULT.top.filter((id) => id !== 'broad')] }, 1));
+  const keys = pageRowKey(() => page, { list: noop, page: noop }).openPageRow;
+  const press = (digit: number, init: KeyboardEventInit = {}) => {
+    const event = new KeyboardEvent('keydown', { key: String(digit), code: `Digit${digit}`, metaKey: true, cancelable: true, ...init });
+    const takes = keys.when(event);
+    if (takes) act(() => keys.handle(event));
+    return takes;
+  };
+  // Drafts has no row with nothing in it, and Settings is no page row.
+  expect([1, 2, 3, 4, 5].map((digit) => press(digit))).toEqual([true, true, true, true, false]);
+  expect(went[0]).toBe('broad');
+  expect([...went].sort()).toEqual(['artifacts', 'board', 'broad', 'inbox']);
+  const names = [...document.querySelectorAll<HTMLElement>('.ib-side .ib-nav')].map((row) => row.textContent!.toLowerCase());
+  expect(names.flatMap((name) => went.filter((each) => name.startsWith(each)))).toEqual(went);
+  expect(press(1, { repeat: true })).toBe(false);
+  page = 'tour';
+  expect(press(1)).toBe(false);
 });
 
 test.skipIf(!hasDom)('the tour\'s sidebar draws the default whatever is saved, and has no menu', async () => {

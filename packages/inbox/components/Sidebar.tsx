@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { inboxSidebarShown, type InboxSidebarItem } from '@plannotator/core/inbox-sidebar';
 import { useSidebarLayout } from '../sidebarLayout';
 import { drawnSidebarItems } from '../sidebarItems';
@@ -51,7 +51,7 @@ import { useWhatsNewSeen } from '../whatsNewSeen';
 import { UsageRing } from './UsageRing';
 import type { UpdateCheckFailing } from '../api';
 import { inboxSearchShortcuts } from '../search/searchShortcut';
-import { ShortcutHint, useShortcutAria, withShortcut } from '../shortcuts/hint';
+import { bindingText, ShortcutHint, useShortcutAria, withShortcut } from '../shortcuts/hint';
 import { inboxAppShortcuts } from '../shortcuts/app.shortcuts';
 import { ScheduledNav } from '../scheduled/ScheduledNav';
 import { SpacesNav } from '../spaces/SpacesNav';
@@ -262,6 +262,8 @@ export interface SidebarProps {
 const NO_MACHINES: MachinesModel = { self: null, all: [], linked: [], names: new Map(), away: new Set() };
 const NO_ROWS: readonly InboxListRow[] = [];
 const SETTINGS_ROWS: ReadonlySet<InboxSidebarItem> = new Set(['grid', 'board', 'scheduled', 'reviews']);
+/** The rows that are a page each: ⌘1–⌘9 count them from the top (keyboard/appKeys.ts `pageRowKey`), Spaces' with them. */
+const PAGE_ROWS: readonly InboxSidebarItem[] = ['inbox', 'grid', 'board', 'scheduled', 'reviews', 'broad', 'artifacts', 'drafts'];
 
 /**
  * Whether a scroll area has more below what it shows: the project list fades
@@ -745,7 +747,7 @@ export function Sidebar(props: SidebarProps) {
     const rows = drawnList.map((item, at) => {
       const row = itemRow(item, drawnList, at);
       return row === null ? null : (
-        <div key={item} className="ib-side-item" data-sidebar-item={item} data-held={heldAfter >= 0 && list.indexOf(item) > heldAfter ? '' : undefined}>
+        <div key={item} className="ib-side-item" data-sidebar-item={item} data-page-row={PAGE_ROWS.includes(item) && !(item === 'scheduled' && superOn) ? '' : undefined} data-held={heldAfter >= 0 && list.indexOf(item) > heldAfter ? '' : undefined}>
           {row}
         </div>
       );
@@ -754,7 +756,7 @@ export function Sidebar(props: SidebarProps) {
     // Inbox's even while Inbox is not drawn (code review only, Customize), so the order never shifts.
     if (props.onSpaces && list.includes('inbox')) {
       rows.splice(list.slice(0, list.indexOf('inbox') + 1).filter(shows).length, 0, (
-        <div key="spaces" className="ib-side-item">
+        <div key="spaces" className="ib-side-item" data-page-row="">
           <SpacesNav on={props.page === 'spaces'} onClick={pick(props.onSpaces)} />
         </div>
       ));
@@ -829,7 +831,7 @@ export function Sidebar(props: SidebarProps) {
   // Connect agent pill when it leads it, as before.
   const noticesAfter = bottom[0] === 'copy-prompt' ? 1 : 0;
   return (
-    <aside ref={asideRef} className="ib-side" aria-label="Inbox navigation" onContextMenu={menu.onContextMenu} onTouchStart={menu.onTouchStart}>
+    <aside ref={asideRef} className="ib-side" aria-label="Inbox navigation" style={phone ? undefined : ({ '--ib-page-key': `"${bindingText('Mod+1').slice(0, -1)}"` } as CSSProperties)} onContextMenu={menu.onContextMenu} onTouchStart={menu.onTouchStart}>
       {phone ? (
         // A phone's sheet: the mark, and a close button (the only way out at a width the sheet fills).
         <div className="ib-sheet-head">

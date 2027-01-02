@@ -1,6 +1,6 @@
 ## Inbox: Broad View
 
-Broad View (`#broad`, the sidebar's row, G W) shows everything changed across the person's repositories on one page. On the left are the repositories, newest first: uncommitted changes, recent commits, then open threads. On the right is the picked change's diff, the newest one until the person picks. On a phone the diff is a screen over the list.
+Broad View (`#broad`, the sidebar's row) shows everything changed across the person's repositories on one page. On the left are the repositories, newest first: uncommitted changes, recent commits, then open threads. On the right is the picked change's diff, the newest one until the person picks. On a phone the diff is a screen over the list.
 
 **What it lists.** Each repository appears once, however many projects reach it (worktrees, folders of one clone). Its name is the project at the clone itself.
 - Uncommitted changes: one row per working tree (`folder` null: the project's own). Untracked files count as files, not lines.
